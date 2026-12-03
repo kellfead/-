@@ -1,0 +1,40 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}{% if object %}Редактирование студента{% else %}Новый студент{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{% if object %}Редактирование: {{ object.full_name }}{% else %}Добавление нового студента{% endif %}</h1>
+        <p class="subtitle">Все поля проходят серверную валидацию</p>
+    </div>
+    <a href="{% url 'student_list' %}" class="btn btn-secondary">← Отмена</a>
+</div>
+
+<section class="panel form-panel">
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group {% if field.field.widget.input_type == 'checkbox' %}form-check{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="field-error">{{ field.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-footer">
+            <button type="submit" class="btn btn-accent">Сохранить</button>
+            <a href="{% url 'student_list' %}" class="btn btn-secondary">Отмена</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

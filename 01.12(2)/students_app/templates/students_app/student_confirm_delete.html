@@ -1,0 +1,15 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}Удаление записи — {{ object.full_name }}{% endblock %}
+
+{% block content %}
+<section class="panel confirm-panel">
+    <h1>Подтверждение удаления</h1>
+    <p>Вы действительно хотите удалить студента <strong>{{ object.full_name }}</strong> (билет <code>{{ object.student_card }}</code>, группа {{ object.group.name }})?</p>
+    <form method="post" class="form-footer">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">Да, удалить</button>
+        <a href="{% url 'student_detail' object.pk %}" class="btn btn-secondary">Отмена</a>
+    </form>
+</section>
+{% endblock %}

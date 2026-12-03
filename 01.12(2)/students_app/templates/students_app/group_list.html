@@ -1,0 +1,45 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}Учебные группы — Учёт студентов{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Учебные группы</h1>
+        <p class="subtitle">Справочник групп, специальностей и кураторов</p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Группа</th>
+                    <th>Курс</th>
+                    <th>Год набора</th>
+                    <th>Специальность</th>
+                    <th>Куратор</th>
+                    <th>Студентов</th>
+                    <th>Средний балл</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in groups %}
+                <tr>
+                    <td><a href="{% url 'student_list' %}?group={{ g.pk }}"><strong>{{ g.name }}</strong></a></td>
+                    <td>{{ g.course }}</td>
+                    <td>{{ g.admission_year }}</td>
+                    <td>{{ g.specialty.code }} — {{ g.specialty.name }}</td>
+                    <td>{{ g.curator }}</td>
+                    <td>{{ g.student_count }}</td>
+                    <td>{{ g.avg_grade|floatformat:2|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="empty-cell">Группы не добавлены.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

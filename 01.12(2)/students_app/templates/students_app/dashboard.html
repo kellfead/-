@@ -1,0 +1,96 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}Сводка — Учёт студентов{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Сводка по контингенту студентов</h1>
+        <p class="subtitle">Актуальная статистика по специальностям, группам и успеваемости</p>
+    </div>
+    {% if perms.students_app.add_student %}
+        <a href="{% url 'student_create' %}" class="btn btn-accent">+ Добавить студента</a>
+    {% endif %}
+</div>
+
+<section class="kpi-grid">
+    <div class="kpi-card">
+        <span class="kpi-label">Всего студентов</span>
+        <strong class="kpi-value">{{ total_students }}</strong>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Учебных групп</span>
+        <strong class="kpi-value">{{ total_groups }}</strong>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Специальностей</span>
+        <strong class="kpi-value">{{ total_specialties }}</strong>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Средний балл</span>
+        <strong class="kpi-value">{{ avg_grade|floatformat:2|default:"—" }}</strong>
+    </div>
+</section>
+
+<div class="two-col">
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Топ-5 студентов по среднему баллу</h2>
+            <a href="{% url 'student_list' %}" class="link-muted">Все студенты →</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Студент</th>
+                        <th>Группа</th>
+                        <th>Балл</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in top_students %}
+                    <tr>
+                        <td><a href="{% url 'student_detail' s.pk %}">{{ s.full_name }}</a></td>
+                        <td>{{ s.group.name }}</td>
+                        <td><span class="badge">{{ s.average_grade }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="empty-cell">Нет данных</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Учебные группы</h2>
+            <a href="{% url 'group_list' %}" class="link-muted">Подробнее →</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Группа</th>
+                        <th>Специальность</th>
+                        <th>Студентов</th>
+                        <th>Ср. балл</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in groups_summary %}
+                    <tr>
+                        <td><a href="{% url 'student_list' %}?group={{ g.pk }}">{{ g.name }}</a></td>
+                        <td>{{ g.specialty.code }}</td>
+                        <td>{{ g.student_count }}</td>
+                        <td>{{ g.group_avg|floatformat:2|default:"—" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="empty-cell">Нет групп</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

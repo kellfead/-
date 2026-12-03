@@ -1,0 +1,36 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}Вход в систему — Учёт студентов{% endblock %}
+
+{% block content %}
+<section class="panel login-panel">
+    <h1>Авторизация</h1>
+    <p class="subtitle">Войдите для создания, редактирования и удаления записей</p>
+
+    {% if form.errors %}
+        <div class="alert alert-error">Неверный логин или пароль. Попробуйте снова.</div>
+    {% endif %}
+
+    <form method="post" class="login-form">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_username">Логин</label>
+            <input type="text" name="username" id="id_username" required autofocus />
+        </div>
+        <div class="form-group">
+            <label for="id_password">Пароль</label>
+            <input type="password" name="password" id="id_password" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Войти</button>
+    </form>
+
+    <div class="demo-creds">
+        <strong>Тестовые учётные записи (после <code>seed_data</code>):</strong>
+        <ul>
+            <li><code>admin</code> / <code>admin12345</code> — полный доступ + админ-панель</li>
+            <li><code>methodist</code> / <code>methodist123</code> — CRUD студентов без доступа к <code>/admin/</code></li>
+            <li><code>viewer</code> / <code>viewer123</code> — только просмотр (при попытке CRUD вернёт 403)</li>
+        </ul>
+    </div>
+</section>
+{% endblock %}

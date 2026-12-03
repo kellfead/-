@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Boykisser: Neon Pawsino & Lucky Arcade 🐾🎰✨</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient background glow & particles -->
+  <div class="bg-vignette"></div>
+  <div class="neon-ambient-glow glow-1"></div>
+  <div class="neon-ambient-glow glow-2"></div>
+  <canvas id="ambientCanvas"></canvas>
+
+  <div id="app">
+    <!-- Top Bar: Balance, Daily Reward, Sound Controls -->
+    <header class="top-nav">
+      <div class="brand">
+        <span class="brand-paw">🐾</span>
+        <div class="brand-text">
+          <span class="brand-title">BOYKISSER</span>
+          <span class="brand-subtitle">NEON PAWSINO ฅ^•ﻌ•^ฅ</span>
+        </div>
+      </div>
+
+      <div class="balance-display">
+        <div class="balance-box">
+          <span class="coin-icon">🐾</span>
+          <span id="playerBalance" class="balance-amount">1,000</span>
+          <span class="coin-label">Лапко-Коинов</span>
+        </div>
+        <button id="btnFreeCoins" class="btn-free-coins" title="Погладить котика за монетку :3">
+          <span>💖 Погладить (+150 🐾)</span>
+        </button>
+      </div>
+
+      <div class="top-actions">
+        <div class="passive-income-badge" title="Пассивный доход">
+          <span>⚡ +<span id="passiveIncomeRate">2</span> 🐾/сек</span>
+        </div>
+        <button id="btnSoundToggle" class="icon-btn" title="Звук (Вкл/Выкл)">🔊</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="game-tabs">
+      <button class="tab-btn active" data-tab="slots">
+        <span class="tab-icon">🎰</span>
+        <span class="tab-label">Неон-Слоты</span>
+      </button>
+      <button class="tab-btn" data-tab="plinko">
+        <span class="tab-icon">🟣</span>
+        <span class="tab-label">Лапко-Плинко</span>
+      </button>
+      <button class="tab-btn" data-tab="scratch">
+        <span class="tab-icon">🎟️</span>
+        <span class="tab-label">Скретч-Билеты</span>
+      </button>
+      <button class="tab-btn" data-tab="gacha">
+        <span class="tab-icon">🎁</span>
+        <span class="tab-label">Гача & Коллекция</span>
+        <span id="gachaBadge" class="tab-badge">0/12</span>
+      </button>
+      <button class="tab-btn" data-tab="shop">
+        <span class="tab-icon">⚡</span>
+        <span class="tab-label">Лавка Удачи</span>
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-stage">
+      <!-- Mascot / Reaction Area (Boykisser reactions) -->
+      <aside class="mascot-bar">
+        <div class="mascot-bubble" id="mascotBubble">
+          «Добро пожаловать в мой уютный лапковый лаунж, семпай! Выбирай игру и пусть удача улыбнется тебе~ мурр! :3»
+        </div>
+        <div class="mascot-avatar-wrap">
+          <canvas id="mascotCanvas" width="130" height="130"></canvas>
+          <div class="mascot-mood-ring" id="mascotMood"></div>
+        </div>
+      </aside>
+
+      <!-- TAB 1: NEON SLOTS -->
+      <section id="tab-slots" class="tab-pane active">
+        <div class="slots-machine-frame">
+          <div class="machine-header">
+            <div class="fever-meter-wrap">
+              <span class="fever-label">ПОЦЕЛУЙНАЯ ЛИХОРАДКА (FEVER)</span>
+              <div class="fever-track">
+                <div id="feverFill" class="fever-fill"></div>
+              </div>
+            </div>
+            <div id="feverBadge" class="fever-badge hidden">✨ FEVER x3 SPINS ACTIVE! ✨</div>
+          </div>
+
+          <!-- Reel Screen -->
+          <div class="reels-container" id="reelsContainer">
+            <!-- 3 Columns (Reels) with visible paylines -->
+            <div class="reel-window">
+              <div class="reel" id="reel0"></div>
+            </div>
+            <div class="reel-window">
+              <div class="reel" id="reel1"></div>
+            </div>
+            <div class="reel-window">
+              <div class="reel" id="reel2"></div>
+            </div>
+            <div class="payline-overlay" id="paylineOverlay"></div>
+          </div>
+
+          <!-- Payout announcement -->
+          <div class="payout-banner" id="payoutBanner">
+            <span id="payoutText">Сделайте ставку и потяните рычаг! ✨</span>
+          </div>
+
+          <!-- Slot Controls -->
+          <div class="slots-controls">
+            <div class="bet-control">
+              <span class="control-label">СТАВКА:</span>
+              <div class="bet-buttons">
+                <button class="btn-bet" data-bet="10">10</button>
+                <button class="btn-bet active" data-bet="50">50</button>
+                <button class="btn-bet" data-bet="100">100</button>
+                <button class="btn-bet" data-bet="500">500</button>
+                <button class="btn-bet" id="btnBetMax">MAX</button>
+              </div>
+            </div>
+
+            <div class="spin-action-wrap">
+              <button id="btnSpin" class="btn-spin-neon">
+                <span class="spin-text">КРУТИТЬ! 🐾</span>
+                <div class="spin-glow"></div>
+              </button>
+              <button id="btnAutoSpin" class="btn-autospin">АВТО: ВЫКЛ</button>
+            </div>
+          </div>
+
+          <!-- Paytable Mini Cheat-sheet -->
+          <div class="paytable-mini">
+            <div class="pay-item"><span class="sym">🐱🐱🐱</span> = <b>x50 (JACKPOT)</b></div>
+            <div class="pay-item"><span class="sym">💎💎💎</span> = <b>x25</b></div>
+            <div class="pay-item"><span class="sym">💖💖💖</span> = <b>x15</b></div>
+            <div class="pay-item"><span class="sym">🐾🐾🐾</span> = <b>x10</b></div>
+            <div class="pay-item"><span class="sym">🥛🥛🥛</span> = <b>x5</b></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: NEON PLINKO -->
+      <section id="tab-plinko" class="tab-pane">
+        <div class="plinko-wrapper">
+          <div class="plinko-side-controls">
+            <div class="glass-box">
+              <h3>ПАЧИНКО-ПУСКАТЕЛЬ</h3>
+              <p class="subtitle">Сбрасывай шарики и лови неоновые множители!</p>
+              
+              <div class="control-group">
+                <label>Стоимость шарика:</label>
+                <div class="plinko-bet-selector">
+                  <button class="plinko-bet-btn active" data-cost="20">20 🐾</button>
+                  <button class="plinko-bet-btn" data-cost="50">50 🐾</button>
+                  <button class="plinko-bet-btn" data-cost="100">1000 🐾</button>
+                </div>
+              </div>
+
+              <div class="action-buttons-plinko">
+                <button id="btnDropBall" class="neon-btn neon-btn-primary">
+                  <span>БРОСИТЬ ШАРИК! 🟣</span>
+                </button>
+                <button id="btnMultiDrop" class="neon-btn neon-btn-secondary">
+                  <span>МЯУ-ЗАЛП (x5) 🐾</span>
+                </button>
+              </div>
+
+              <div class="recent-multipliers" id="recentDrops">
+                <span class="recent-title">История лунок:</span>
+                <div class="drop-history" id="dropHistory"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="plinko-board-container">
+            <canvas id="plinkoCanvas" width="480" height="580"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SCRATCH CARDS -->
+      <section id="tab-scratch" class="tab-pane">
+        <div class="scratch-wrapper">
+          <div class="scratch-ticket-container">
+            <div class="ticket-header">
+              <span class="ticket-badge">✨ СЧАСТЛИВАЯ ЛАПКА :3 ✨</span>
+              <h2 class="ticket-title">СТИРАЙ И ВЫИГРЫВАЙ!</h2>
+              <p class="ticket-sub">Сотри защитное сердечко мышкой или пальцем и найди 3 совпадения!</p>
+            </div>
+
+            <div class="scratch-canvas-wrap">
+              <div class="scratch-underlayer" id="scratchUnderlayer">
+                <!-- 3x3 Grid of reward cells -->
+                <div class="scratch-grid" id="scratchGrid"></div>
+              </div>
+              <canvas id="scratchCanvas" width="340" height="340"></canvas>
+            </div>
+
+            <div class="scratch-footer">
+              <div class="scratch-status" id="scratchStatus">Сотри минимум 70% слоя! 🐾</div>
+              <div class="scratch-buy-actions">
+                <button id="btnBuySilverTicket" class="neon-btn">
+                  <span>Серебряный (100 🐾)</span>
+                </button>
+                <button id="btnBuyGoldTicket" class="neon-btn neon-btn-primary">
+                  <span>Золотой VIP (300 🐾)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GACHA & COLLECTION -->
+      <section id="tab-gacha" class="tab-pane">
+        <div class="gacha-wrapper">
+          <div class="gacha-banner-card">
+            <div class="banner-info">
+              <span class="neon-badge">КАПСУЛЬНЫЙ АВТОМАТ</span>
+              <h2>КОЛЛЕКЦИЯ BOYKISSER ฅ^•ﻌ•^ฅ</h2>
+              <p>Вытягивай милые карточки разной редкости! Каждая карта даёт постоянный пассивный бонус к удаче и доходу!</p>
+              <div class="gacha-rates">
+                <span class="rate c">Обычная: 50%</span>
+                <span class="rate r">Редкая: 30%</span>
+                <span class="rate e">Эпическая: 15%</span>
+                <span class="rate l">Легендарная: 5%</span>
+              </div>
+            </div>
+
+            <div class="gacha-actions">
+              <button id="btnPull1" class="neon-btn neon-btn-secondary">
+                <span>Крутить 1 раз (250 🐾)</span>
+              </button>
+              <button id="btnPull5" class="neon-btn neon-btn-primary">
+                <span>Крутить x5 (1,150 🐾)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collection Gallery -->
+          <div class="collection-title-bar">
+            <h3>Альбом персонажей (<span id="collectedCount">0</span> / 12)</h3>
+            <span class="collection-perk-summary" id="totalPerkSummary">Бонус удачи: +0%</span>
+          </div>
+          <div class="cards-gallery" id="cardsGallery">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: UPGRADES SHOP -->
+      <section id="tab-shop" class="tab-pane">
+        <div class="shop-wrapper">
+          <div class="shop-header">
+            <span class="neon-badge">⚡ ЛАВКА УДАЧИ</span>
+            <h2>ПАРАНОРМАЛЬНЫЕ УЛУЧШЕНИЯ</h2>
+            <p>Прокачивай свои шансы, пассивный доход и множители выигрыша!</p>
+          </div>
+          <div class="shop-grid" id="shopGrid">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Big Win / Jackpot Celebration Overlay -->
+  <div id="jackpotModal" class="jackpot-overlay hidden">
+    <div class="jackpot-card">
+      <div class="jackpot-stars">✨ 🌟 💖 🌟 ✨</div>
+      <h1 class="jackpot-title" id="jackpotTitle">МЕГА ДЖЕКПОТ!</h1>
+      <p class="jackpot-sub" id="jackpotSub">Котик в полном восторге от твоей удачи! :3</p>
+      <div class="jackpot-amount" id="jackpotAmount">+5,000 🐾</div>
+      <button id="btnClaimJackpot" class="neon-btn neon-btn-primary">
+        <span>ЗАБРАТЬ НАГРАДУ! ฅ^•ﻌ•^ฅ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Gacha Reveal Modal -->
+  <div id="gachaModal" class="gacha-reveal-overlay hidden">
+    <div class="gacha-reveal-content">
+      <h2 class="reveal-heading">✨ НОВАЯ КАРТОЧКА! ✨</h2>
+      <div class="capsule-animation-box" id="capsuleBox"></div>
+      <div class="revealed-cards-list" id="revealedCardsList"></div>
+      <button id="btnCloseGacha" class="neon-btn neon-btn-primary">
+        <span>УРА! ЗАБРАТЬ В АЛЬБОМ 🐾</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/boykisser.js"></script>
+  <script src="js/slots.js"></script>
+  <script src="js/plinko.js"></script>
+  <script src="js/scratch.js"></script>
+  <script src="js/gacha.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+    <h1>Единая платформа 10 каталогов ✨</h1>
+    <p class="hero-subtitle">Многофункциональный веб-портал на Flask, объединяющий все тематические каталоги дисциплины, Канбан-доску задач, авторизацию пользователей и панель администратора.</p>
+
+    <!-- Глобальная строка поиска по всем 10 каталогам -->
+    <form action="{{ url_for('global_search') }}" method="GET" class="global-search-bar">
+        <input type="text" name="q" placeholder="Искать книгу, товар, фильм, студента, тур или курс по всей базе..." required>
+        <button type="submit" class="btn btn-primary" style="border-radius: 40px; padding: 10px 24px;">Найти везде 🔍</button>
+    </form>
+
+    <!-- Лента живой статистики -->
+    <div class="stats-ribbon">
+        <div class="stat-item">
+            <span style="font-size: 2rem;">🗂️</span>
+            <div>
+                <div class="stat-num">10</div>
+                <div class="stat-label">Каталогов</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span style="font-size: 2rem;">📦</span>
+            <div>
+                <div class="stat-num">{{ total_items }}</div>
+                <div class="stat-label">Всего позиций</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span style="font-size: 2rem;">👥</span>
+            <div>
+                <div class="stat-num">{{ total_users }}</div>
+                <div class="stat-label">Пользователей</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span style="font-size: 2rem;">📋</span>
+            <div>
+                <div class="stat-num">{{ total_tasks }}</div>
+                <div class="stat-label">Задач в Канбан</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Сетка карточек всех 10 каталогов -->
+<div class="catalogs-grid">
+    {% for key, meta in catalogs.items() %}
+    <div class="catalog-card">
+        <!-- Обложка каталога с плавающими бейджами -->
+        <div class="catalog-card-cover-wrap">
+            <img src="{{ meta.cover_image }}" alt="{{ meta.name }}" class="catalog-card-cover" loading="lazy">
+            <div class="catalog-card-icon-badge" style="background-color: {{ meta.bg_soft }};">
+                {{ meta.icon }}
+            </div>
+            <span class="catalog-card-count-badge">
+                {{ catalog_counts.get(key, 0) }} записей
+            </span>
+        </div>
+
+        <div class="catalog-card-body">
+            <div>
+                <h2 class="catalog-title">{{ meta.name }}</h2>
+                <p class="catalog-desc">{{ meta.description }}</p>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: auto;">
+                <a href="{{ url_for('catalog_view', catalog_key=key) }}" class="btn btn-primary" style="flex: 1;">
+                    Открыть каталог &rarr;
+                </a>
+                {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('item_add', catalog_key=key) }}" class="btn btn-secondary btn-sm" title="Быстро добавить позицию">
+                    ➕
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Недавно добавленные позиции -->
+{% if recent_items %}
+<div style="margin-bottom: 50px;">
+    <h3 style="margin-bottom: 20px; font-size: 1.4rem;">🔥 Свежие поступления в портале</h3>
+    <div class="items-grid">
+        {% for item in recent_items %}
+        <div class="item-card">
+            <div>
+                <div class="item-card-top">
+                    <span class="item-badge">{{ catalogs[item.catalog_key].name }}</span>
+                    <span style="font-size: 1.5rem;">{{ item.icon }}</span>
+                </div>
+                <h4 class="item-title">{{ item.title }}</h4>
+                <p class="item-subtitle">{{ item.subtitle }} &bull; {{ item.extra_value }}</p>
+            </div>
+            <div class="item-card-actions">
+                <a href="{{ url_for('item_detail', catalog_key=item.catalog_key, item_id=item.id) }}" class="btn btn-outline btn-sm" style="flex: 1;">
+                    Подробнее
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в систему — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width: 440px;">
+    <div style="text-align: center; margin-bottom: 24px;">
+        <span style="font-size: 3rem;">🔐</span>
+        <h2 style="margin-top: 10px;">Вход в аккаунт</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Введите ваши учётные данные для доступа к избранному и Канбан-доске.</p>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label class="form-label">Логин или Email</label>
+            <input type="text" name="username" class="form-control" placeholder="admin или ivan" required autofocus>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Пароль</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 10px;">
+            Войти в систему
+        </button>
+    </form>
+
+    <div style="background: var(--bg-card-subtle); padding: 14px; border-radius: var(--radius-sm); margin-top: 24px; font-size: 0.85rem; border: 1px solid var(--border);">
+        <strong>Тестовые учётные записи:</strong><br>
+        🛡️ Админ: <code>admin</code> / <code>admin123</code><br>
+        👤 Студент: <code>ivan</code> / <code>student123</code>
+    </div>
+
+    <p style="text-align: center; margin-top: 20px; font-size: 0.9rem; color: var(--text-muted);">
+        Ещё нет аккаунта? <a href="{{ url_for('register') }}">Зарегистрироваться</a>
+    </p>
+</div>
+{% endblock %}

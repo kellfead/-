@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Панель администратора — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div style="margin: 30px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;">
+        <div>
+            <h1 style="font-size: 2.2rem; margin-bottom: 6px;">🛡️ Панель администратора</h1>
+            <p style="color: var(--text-muted);">Управление учётными записями, ролями, распределением данных и мониторинг активности портала.</p>
+        </div>
+    </div>
+
+    <!-- Общая статистика -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 36px;">
+        <div class="stat-item">
+            <span style="font-size: 2.2rem;">👥</span>
+            <div>
+                <div class="stat-num">{{ users|length }}</div>
+                <div class="stat-label">Пользователей</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span style="font-size: 2.2rem;">🛡️</span>
+            <div>
+                <div class="stat-num">{{ users|selectattr('role', 'equalto', 'admin')|list|length }}</div>
+                <div class="stat-label">Администраторов</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span style="font-size: 2.2rem;">📊</span>
+            <div>
+                <div class="stat-num">{{ stats|map(attribute='count')|sum }}</div>
+                <div class="stat-label">Записей в 10 каталогах</div>
+            </div>
+        </div>
+        <div class="stat-item">
+            <span style="font-size: 2.2rem;">✅</span>
+            <div>
+                <div class="stat-num">{{ task_stats|map(attribute='count')|sum }}</div>
+                <div class="stat-label">Задач в пайплайне</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица пользователей -->
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-sm); margin-bottom: 40px;">
+        <h2 style="font-size: 1.4rem; margin-bottom: 16px;">👥 Управление пользователями</h2>
+        <div style="overflow-x: auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Ф. И. О.</th>
+                        <th>Логин / Email</th>
+                        <th>Роль</th>
+                        <th>Статус</th>
+                        <th>Дата регистрации</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td><strong>#{{ u.id }}</strong></td>
+                        <td>{{ u.full_name }}</td>
+                        <td>
+                            <div><strong>{{ u.username }}</strong></div>
+                            <small style="color: var(--text-muted);">{{ u.email }}</small>
+                        </td>
+                        <td>
+                            <span class="item-badge" style="background: {% if u.role == 'admin' %}var(--danger-light); color: var(--danger);{% else %}var(--primary-light); color: var(--primary);{% endif %}">
+                                {{ u.role }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if u.is_active %}
+                                <span style="color: var(--success); font-weight: 600;">● Активен</span>
+                            {% else %}
+                                <span style="color: var(--danger); font-weight: 600;">✕ Заблокирован</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ u.created_at[:10] }}</td>
+                        <td>
+                            {% if current_user.id != u.id %}
+                            <div style="display: flex; gap: 8px;">
+                                <form action="{{ url_for('admin_toggle_user_status', user_id=u.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="Заблокировать/Разблокировать">
+                                        {% if u.is_active %}🚫 Блок{% else %}🔓 Разблок{% endif %}
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('admin_toggle_user_role', user_id=u.id) }}" method="POST">
+                                    <button type="submit" class="btn btn-secondary btn-sm" title="Сменить роль">
+                                        {% if u.role == 'admin' %}Понизить до user{% else %}Повысить до admin{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                            {% else %}
+                            <small style="color: var(--text-muted);">Текущая сессия (Вы)</small>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

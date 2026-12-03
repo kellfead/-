@@ -1,0 +1,70 @@
+<div class="task-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <span class="task-priority priority-{{ task.priority }}">
+            {% if task.priority == 'high' %}Высокий
+            {% elif task.priority == 'medium' %}Средний
+            {% else %}Низкий{% endif %}
+        </span>
+
+        {% if task.catalog_key != 'general' and task.catalog_key in catalogs %}
+        <span style="font-size: 0.8rem; background: var(--bg-card-subtle); padding: 2px 6px; border-radius: 6px; font-weight: 600;">
+            {{ catalogs[task.catalog_key].icon }} {{ catalogs[task.catalog_key].name }}
+        </span>
+        {% endif %}
+    </div>
+
+    <h4 class="task-title">{{ task.title }}</h4>
+    {% if task.description %}
+    <p class="task-desc">{{ task.description }}</p>
+    {% endif %}
+
+    <div class="task-footer">
+        <div>
+            <span>👤 {{ task.assignee_name.split()[0] if task.assignee_name else 'Не назначен' }}</span>
+        </div>
+
+        <div class="task-move-btns">
+            <!-- Кнопки перемещения -->
+            {% if task.status == 'in_progress' %}
+            <form action="{{ url_for('kanban_move', task_id=task.id) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="status" value="todo">
+                <button type="submit" class="btn btn-secondary btn-sm" title="Вернуть в 'К выполнению'">&larr;</button>
+            </form>
+            {% elif task.status == 'review' %}
+            <form action="{{ url_for('kanban_move', task_id=task.id) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="status" value="in_progress">
+                <button type="submit" class="btn btn-secondary btn-sm" title="Вернуть в работу">&larr;</button>
+            </form>
+            {% elif task.status == 'done' %}
+            <form action="{{ url_for('kanban_move', task_id=task.id) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="status" value="review">
+                <button type="submit" class="btn btn-secondary btn-sm" title="Вернуть на проверку">&larr;</button>
+            </form>
+            {% endif %}
+
+            {% if task.status == 'todo' %}
+            <form action="{{ url_for('kanban_move', task_id=task.id) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="status" value="in_progress">
+                <button type="submit" class="btn btn-primary btn-sm" title="Взять в работу">&rarr;</button>
+            </form>
+            {% elif task.status == 'in_progress' %}
+            <form action="{{ url_for('kanban_move', task_id=task.id) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="status" value="review">
+                <button type="submit" class="btn btn-primary btn-sm" title="Отправить на проверку">&rarr;</button>
+            </form>
+            {% elif task.status == 'review' %}
+            <form action="{{ url_for('kanban_move', task_id=task.id) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="status" value="done">
+                <button type="submit" class="btn btn-primary btn-sm" title="Завершить задачу">✓</button>
+            </form>
+            {% endif %}
+
+            <!-- Удаление задачи (для владельца или админа) -->
+            {% if current_user and (current_user.role == 'admin' or task.created_by_id == current_user.id) %}
+            <form action="{{ url_for('kanban_delete', task_id=task.id) }}" method="POST" onsubmit="return confirm('Удалить задачу?');" style="display: inline;">
+                <button type="submit" class="btn btn-danger btn-sm" title="Удалить задачу">🗑️</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>

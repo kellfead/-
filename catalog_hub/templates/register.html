@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация пользователя — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div class="form-card" style="max-width: 480px;">
+    <div style="text-align: center; margin-bottom: 24px;">
+        <span style="font-size: 3rem;">📝</span>
+        <h2 style="margin-top: 10px;">Регистрация в системе</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Создайте учётную запись для работы с каталогами и Канбан-задачами.</p>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label class="form-label">Ф. И. О. *</label>
+            <input type="text" name="full_name" class="form-control" placeholder="Иванов Иван Иванович" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Логин (никнейм) *</label>
+            <input type="text" name="username" class="form-control" placeholder="ivan_student" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Электронная почта *</label>
+            <input type="email" name="email" class="form-control" placeholder="ivan@example.com" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Пароль (не менее 6 символов) *</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Подтверждение пароля *</label>
+            <input type="password" name="confirm" class="form-control" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 10px;">
+            Зарегистрироваться ✨
+        </button>
+    </form>
+
+    <p style="text-align: center; margin-top: 20px; font-size: 0.9rem; color: var(--text-muted);">
+        Уже есть профиль? <a href="{{ url_for('login') }}">Войти</a>
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Канбан-доска задач — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div class="kanban-header">
+    <div>
+        <h1 style="font-size: 2.2rem; margin-bottom: 6px;">📋 Канбан-доска задач</h1>
+        <p style="color: var(--text-muted);">
+            Управляйте рабочим процессом по каталогам, меняйте статусы задач и отслеживайте прогресс.
+        </p>
+    </div>
+
+    <div style="display: flex; gap: 12px; align-items: center;">
+        <button class="btn btn-primary" onclick="openTaskModal()">
+            ➕ Новая задача
+        </button>
+    </div>
+</div>
+
+<!-- Фильтры Канбан-доски -->
+<div class="controls-bar" style="margin-bottom: 24px;">
+    <form action="{{ url_for('kanban_board') }}" method="GET" style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+        <label style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted);">Каталог:</label>
+        <select name="catalog" class="select-input" onchange="this.form.submit()">
+            <option value="">Все направления</option>
+            <option value="general" {% if current_catalog == 'general' %}selected{% endif %}>Общие задачи</option>
+            {% for k, m in catalogs.items() %}
+            <option value="{{ k }}" {% if current_catalog == k %}selected{% endif %}>{{ m.icon }} {{ m.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted);">Приоритет:</label>
+        <select name="priority" class="select-input" onchange="this.form.submit()">
+            <option value="">Любой</option>
+            <option value="high" {% if current_priority == 'high' %}selected{% endif %}>Высокий</option>
+            <option value="medium" {% if current_priority == 'medium' %}selected{% endif %}>Средний</option>
+            <option value="low" {% if current_priority == 'low' %}selected{% endif %}>Низкий</option>
+        </select>
+
+        {% if current_catalog or current_priority %}
+        <a href="{{ url_for('kanban_board') }}" class="btn btn-secondary btn-sm">Сбросить</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- 4 Колонки Канбана -->
+<div class="kanban-board">
+    <!-- 1. К выполнению -->
+    <div class="kanban-column">
+        <div class="column-header">
+            <span class="column-title">📌 К выполнению</span>
+            <span class="column-badge">{{ columns.todo|length }}</span>
+        </div>
+        <div class="kanban-cards">
+            {% for task in columns.todo %}
+                {% include "kanban_card.html" %}
+            {% else %}
+                <div style="text-align: center; color: var(--text-faint); margin-top: 30px; font-size: 0.9rem;">Нет задач</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 2. В работе -->
+    <div class="kanban-column">
+        <div class="column-header">
+            <span class="column-title">⚡ В работе</span>
+            <span class="column-badge">{{ columns.in_progress|length }}</span>
+        </div>
+        <div class="kanban-cards">
+            {% for task in columns.in_progress %}
+                {% include "kanban_card.html" %}
+            {% else %}
+                <div style="text-align: center; color: var(--text-faint); margin-top: 30px; font-size: 0.9rem;">Нет задач</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 3. На проверке -->
+    <div class="kanban-column">
+        <div class="column-header">
+            <span class="column-title">🔍 На проверке</span>
+            <span class="column-badge">{{ columns.review|length }}</span>
+        </div>
+        <div class="kanban-cards">
+            {% for task in columns.review %}
+                {% include "kanban_card.html" %}
+            {% else %}
+                <div style="text-align: center; color: var(--text-faint); margin-top: 30px; font-size: 0.9rem;">Нет задач</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 4. Завершено -->
+    <div class="kanban-column">
+        <div class="column-header">
+            <span class="column-title">🎉 Завершено</span>
+            <span class="column-badge">{{ columns.done|length }}</span>
+        </div>
+        <div class="kanban-cards">
+            {% for task in columns.done %}
+                {% include "kanban_card.html" %}
+            {% else %}
+                <div style="text-align: center; color: var(--text-faint); margin-top: 30px; font-size: 0.9rem;">Нет задач</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно создания новой задачи -->
+<div id="taskModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+    <div style="background: var(--bg-card); width: 100%; max-width: 520px; border-radius: var(--radius-lg); padding: 32px; border: 1px solid var(--border); box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3>➕ Создать новую задачу</h3>
+            <button onclick="closeTaskModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+        </div>
+
+        <form action="{{ url_for('kanban_create') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label">Название задачи *</label>
+                <input type="text" name="title" class="form-control" placeholder="Например: Проверить книги 1950-х годов" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Описание</label>
+                <textarea name="description" rows="3" class="form-control" placeholder="Краткие детали и критерии выполнения..."></textarea>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="form-group">
+                    <label class="form-label">Приоритет</label>
+                    <select name="priority" class="form-control">
+                        <option value="low">Низкий</option>
+                        <option value="medium" selected>Средний</option>
+                        <option value="high">Высокий 🔥</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Связанный каталог</label>
+                    <select name="catalog_key" class="form-control">
+                        <option value="general">Общая задача</option>
+                        {% for k, m in catalogs.items() %}
+                        <option value="{{ k }}">{{ m.icon }} {{ m.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            {% if current_user and current_user.role == 'admin' %}
+            <div class="form-group">
+                <label class="form-label">Назначить исполнителю</label>
+                <select name="assigned_to_id" class="form-control">
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>
+                        {{ u.full_name }} ({{ u.username }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div style="display: flex; gap: 10px; margin-top: 24px;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Создать задачу</button>
+                <button type="button" onclick="closeTaskModal()" class="btn btn-secondary">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Электронный журнал группы ИС-24 — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div style="margin: 30px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h1 style="font-size: 2.2rem; margin-bottom: 6px;">🎓 Электронный журнал группы ИС-24</h1>
+            <p style="color: var(--text-muted);">
+                Учёт успеваемости и посещаемости студентов специальности «Информационные системы и программирование».
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <a href="{{ url_for('catalog_view', catalog_key='students') }}" class="btn btn-secondary btn-sm">
+                &larr; Реестр студентов
+            </a>
+            {% if is_admin %}
+            <span class="count-pill" style="background: var(--accent-light); color: var(--accent); padding: 6px 14px; font-weight: 700;">
+                🛡️ Режим преподавателя активен
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Сводная таблица успеваемости студентов -->
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 36px; box-shadow: var(--shadow-sm);">
+        <h3 style="font-size: 1.3rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
+            <span>📋 Ведомость успеваемости и пропусков занятий</span>
+        </h3>
+
+        <div style="overflow-x: auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Студент</th>
+                        <th>Группа</th>
+                        <th>Текущие оценки</th>
+                        <th>Прогулы («Н»)</th>
+                        <th>Средний балл</th>
+                        {% if is_admin %}<th>Управление успеваемостью</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students_data %}
+                    <tr>
+                        <td style="display: flex; align-items: center; gap: 12px;">
+                            <img 
+                                src="{{ s.image_url }}" 
+                                alt="{{ s.title }}" 
+                                style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border);"
+                                onerror="this.onerror=null; this.src='/static/images/catalogs/students.jpg';"
+                            >
+                            <div>
+                                <a href="{{ url_for('item_detail', catalog_key='students', item_id=s.id) }}" style="font-weight: 700; color: var(--text-main);">
+                                    {{ s.title }}
+                                </a>
+                                <span style="display: block; font-size: 0.78rem; color: var(--text-muted);">{{ s.extra_value }}</span>
+                            </div>
+                        </td>
+                        <td><span class="item-badge">{{ s.subtitle }}</span></td>
+                        <td>
+                            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                                {% for g in s.grades %}
+                                <span class="grade-badge grade-{{ g }}">{{ g }}</span>
+                                {% else %}
+                                <span style="color: var(--text-faint); font-size: 0.85rem;">Оценок нет</span>
+                                {% endfor %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if s.absences > 0 %}
+                            <span class="item-badge" style="background: var(--danger-light); color: var(--danger); font-weight: 800;">
+                                {{ s.absences }} проп.
+                            </span>
+                            {% else %}
+                            <span class="item-badge" style="background: var(--success-light); color: var(--success);">
+                                0
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong style="font-size: 1.1rem; color: {% if s.avg_grade and s.avg_grade >= 4.5 %}var(--success){% elif s.avg_grade and s.avg_grade >= 3.5 %}var(--primary){% else %}var(--text-muted){% endif %};">
+                                {{ s.avg_grade or '—' }}
+                            </strong>
+                        </td>
+                        {% if is_admin %}
+                        <td>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" class="btn btn-primary btn-sm" onclick="openGradeModal({{ s.id }}, '{{ s.title }}')" title="Выставить оценку">
+                                    ➕ Оценка
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="openAbsenceModal({{ s.id }}, '{{ s.title }}')" title="Зафиксировать прогул">
+                                    ⚠️ «Н-ка»
+                                </button>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Полная история записей электронного журнала -->
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);">
+        <h3 style="font-size: 1.3rem; margin-bottom: 16px;">📜 Все последние записи в журнале (оценки и пропуски)</h3>
+        
+        <div style="overflow-x: auto;">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Студент</th>
+                        <th>Дисциплина</th>
+                        <th>Отметка</th>
+                        <th>Преподаватель</th>
+                        <th>Комментарий / Причина</th>
+                        <th>Дата</th>
+                        {% if is_admin %}<th>Удалить</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students_data %}
+                        {% for j in s.journal %}
+                        <tr>
+                            <td><strong>{{ s.title }}</strong></td>
+                            <td>{{ j.subject }}</td>
+                            <td>
+                                {% if j.is_absence %}
+                                <span class="item-badge" style="background: var(--danger-light); color: var(--danger); font-weight: 800;">
+                                    Н ({{ j.absence_reason or 'Прогул' }})
+                                </span>
+                                {% else %}
+                                <span class="grade-badge grade-{{ j.grade }}">{{ j.grade }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ j.teacher_name or 'Преподаватель' }}</td>
+                            <td style="color: var(--text-muted); font-size: 0.88rem;">{{ j.comment or '—' }}</td>
+                            <td style="font-size: 0.82rem; color: var(--text-faint);">{{ j.created_at[:16] }}</td>
+                            {% if is_admin %}
+                            <td>
+                                <form action="{{ url_for('journal_entry_delete', entry_id=j.id) }}" method="POST" onsubmit="return confirm('Удалить эту отметку из журнала?');">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Удалить">🗑️</button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО 1: ВЫСТАВЛЕНИЕ ОЦЕНКИ -->
+<div id="gradeModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 id="gradeModalTitle" style="margin: 0; font-size: 1.25rem;">Выставить оценку</h3>
+            <button type="button" class="alert-close" onclick="closeModals()">&times;</button>
+        </div>
+        <form id="gradeModalForm" method="POST">
+            <div class="form-group">
+                <label class="form-label">Учебная дисциплина:</label>
+                <select name="subject" class="form-control" required>
+                    <option value="Веб-разработка на Python и Flask">Веб-разработка на Python и Flask</option>
+                    <option value="Реляционные базы данных и SQL">Реляционные базы данных и SQL</option>
+                    <option value="Архитектура информационных систем">Архитектура информационных систем</option>
+                    <option value="Информационная безопасность">Информационная безопасность</option>
+                    <option value="UI/UX Дизайн веб-систем">UI/UX Дизайн веб-систем</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Балл (оценка):</label>
+                <select name="grade" class="form-control" style="font-size: 1.2rem; font-weight: 800; text-align: center;">
+                    <option value="5">5 (Отлично) 🌟</option>
+                    <option value="4">4 (Хорошо) ✨</option>
+                    <option value="3">3 (Удовлетворительно) ⚡</option>
+                    <option value="2">2 (Неудовлетворительно) ⚠️</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Комментарий преподавателя:</label>
+                <input type="text" name="comment" class="form-control" placeholder="Например: Отличная защита ЛР №1!">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 24px;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Выставить оценку</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModals()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО 2: ЗАФИКСИРОВАТЬ ПРОГУЛ -->
+<div id="absenceModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 id="absenceModalTitle" style="margin: 0; font-size: 1.25rem; color: var(--danger);">Зафиксировать прогул («Н-ку»)</h3>
+            <button type="button" class="alert-close" onclick="closeModals()">&times;</button>
+        </div>
+        <form id="absenceModalForm" method="POST">
+            <div class="form-group">
+                <label class="form-label">Учебная дисциплина:</label>
+                <select name="subject" class="form-control" required>
+                    <option value="Веб-разработка на Python и Flask">Веб-разработка на Python и Flask</option>
+                    <option value="Реляционные базы данных и SQL">Реляционные базы данных и SQL</option>
+                    <option value="Архитектура информационных систем">Архитектура информационных систем</option>
+                    <option value="Информационная безопасность">Информационная безопасность</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Причина отсутствия:</label>
+                <select name="reason" class="form-control">
+                    <option value="Без уважительной причины">Без уважительной причины (Прогул)</option>
+                    <option value="По болезни (справка)">По болезни (предоставлена справка)</option>
+                    <option value="Участие в олимпиаде / конкурсе">Участие в олимпиаде / конкурсе</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Примечание:</label>
+                <input type="text" name="comment" class="form-control" placeholder="Отсутствовал на первой паре">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 24px;">
+                <button type="submit" class="btn btn-danger" style="flex: 1;">Зафиксировать прогул ❌</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModals()">Отмена</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openGradeModal(studentId, studentName) {
+    document.getElementById('gradeModalTitle').innerText = 'Выставить оценку: ' + studentName;
+    document.getElementById('gradeModalForm').action = '/admin/student/' + studentId + '/grade';
+    document.getElementById('gradeModal').style.display = 'flex';
+}
+function openAbsenceModal(studentId, studentName) {
+    document.getElementById('absenceModalTitle').innerText = 'Зафиксировать прогул: ' + studentName;
+    document.getElementById('absenceModalForm').action = '/admin/student/' + studentId + '/absence';
+    document.getElementById('absenceModal').style.display = 'flex';
+}
+function closeModals() {
+    document.getElementById('gradeModal').style.display = 'none';
+    document.getElementById('absenceModal').style.display = 'none';
+}
+</script>
+{% endblock %}

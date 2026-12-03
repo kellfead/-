@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Моё избранное — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div style="margin: 30px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h1 style="font-size: 2.2rem; margin-bottom: 6px;">❤️ Моё избранное</h1>
+            <p style="color: var(--text-muted);">
+                Ваша персональная коллекция сохранённых позиций со всех 10 каталогов. Всего сохранено: <strong>{{ total_favs }}</strong>
+            </p>
+        </div>
+
+        <div>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">
+                &larr; Вернуться ко всем каталогам
+            </a>
+        </div>
+    </div>
+
+    <!-- Фильтр избранного по каталогам -->
+    {% if fav_counts %}
+    <div class="filter-pills" style="margin-bottom: 30px;">
+        <span style="font-size: 0.88rem; font-weight: 600; color: var(--text-muted);">Каталоги:</span>
+        <a href="{{ url_for('favorites_page') }}" class="filter-btn {% if not current_catalog %}active{% endif %}">
+            Все ({{ total_favs }})
+        </a>
+        {% for cat_key, count in fav_counts.items() %}
+        <a href="{{ url_for('favorites_page', catalog=cat_key) }}" class="filter-btn {% if current_catalog == cat_key %}active{% endif %}">
+            {{ catalogs[cat_key].icon }} {{ catalogs[cat_key].name }} ({{ count }})
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Сетка сохранённых карточек -->
+    {% if fav_items %}
+    <div class="items-grid">
+        {% for item in fav_items %}
+        <div class="item-card">
+            <div>
+                <!-- Фото позиции с плавающими бейджами -->
+                <div class="item-card-image-wrap">
+                    <img 
+                        src="{{ item.image_url }}" 
+                        alt="{{ item.title }}" 
+                        class="item-card-image" 
+                        loading="lazy"
+                        onerror="this.onerror=null; this.src='{{ catalogs[item.catalog_key].cover_image }}';"
+                    >
+                    <span class="item-card-floating-badge">{{ catalogs[item.catalog_key].name }}</span>
+                    <form action="{{ url_for('favorite_toggle', item_id=item.id) }}" method="POST" style="display: inline;">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="item-card-floating-fav" title="Убрать из избранного">❤️</button>
+                    </form>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                    <span style="font-size: 1.3rem;">{{ item.icon }}</span>
+                    <h3 class="item-title" style="margin: 0;">{{ item.title }}</h3>
+                </div>
+
+                <p class="item-subtitle">{{ catalogs[item.catalog_key].fields.subtitle }}: <strong>{{ item.subtitle }}</strong></p>
+                <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 12px; line-height: 1.4;">
+                    {{ item.description[:95] }}{% if item.description|length > 95 %}...{% endif %}
+                </p>
+            </div>
+
+            <div>
+                <div class="item-metric">
+                    <span style="font-size: 0.82rem; font-weight: 500; color: var(--text-muted); display: block;">
+                        {{ catalogs[item.catalog_key].fields.num_value }}:
+                    </span>
+                    {{ "{:,.0f}".format(item.num_value).replace(',', ' ') if item.num_value > 1000 else item.num_value|int }}
+                </div>
+
+                <div class="item-card-actions">
+                    <a href="{{ url_for('item_detail', catalog_key=item.catalog_key, item_id=item.id) }}" class="btn btn-primary btn-sm" style="flex: 1;">
+                        Подробнее
+                    </a>
+                    <form action="{{ url_for('favorite_toggle', item_id=item.id) }}" method="POST" style="display: inline;">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <button type="submit" class="btn btn-danger btn-sm" title="Убрать из избранного">
+                            🗑️
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span style="font-size: 3.5rem;">💔</span>
+        <h3 style="margin-top: 14px;">В избранном пока ничего нет</h3>
+        <p style="max-width: 460px; margin: 10px auto 24px;">
+            {% if current_catalog %}
+                В выбранном каталоге нет сохранённых позиций.
+            {% else %}
+                Вы можете добавлять любые книги, товары, игры, туры и фильмы, просто нажимая на сердечко 🤍 в каталогах!
+            {% endif %}
+        </p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Перейти к каталогам 🐾</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

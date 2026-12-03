@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Мои заказы, билеты и бронирования — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div style="margin: 30px 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+        <div>
+            <h1 style="font-size: 2.2rem; margin-bottom: 6px;">📦 Мои заказы, билеты и бронирования</h1>
+            <p style="color: var(--text-muted);">
+                Здесь собраны все ваши оформленные покупки, билеты в кино с рядом и местом, тест-драйвы, арендованные книги, туры и ключи к играм.
+            </p>
+        </div>
+
+        <div>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm">
+                &larr; На главную к каталогам
+            </a>
+        </div>
+    </div>
+
+    <!-- Фильтр-пилюли по категориям заказов -->
+    <div class="filter-pills" style="margin-bottom: 30px;">
+        <span style="font-size: 0.88rem; font-weight: 600; color: var(--text-muted);">Категории:</span>
+        <a href="{{ url_for('my_orders') }}" class="filter-btn {% if not current_filter %}active{% endif %}">
+            Все ({{ all_orders_count }})
+        </a>
+        {% for cat_key, meta in catalogs.items() %}
+            {% if category_counts.get(cat_key, 0) > 0 %}
+            <a href="{{ url_for('my_orders', category=cat_key) }}" class="filter-btn {% if current_filter == cat_key %}active{% endif %}">
+                {{ meta.icon }} {{ meta.name }} ({{ category_counts[cat_key] }})
+            </a>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- Список заказов в специальных плашках -->
+    {% if orders %}
+    <div class="orders-list">
+        {% for ord in orders %}
+        <div class="order-card order-type-{{ ord.catalog_key }}">
+            <div class="order-card-inner">
+                <!-- Картинка позиции -->
+                <div class="order-img-wrap">
+                    <img 
+                        src="{{ ord.item_image_url }}" 
+                        alt="{{ ord.item_title }}" 
+                        class="order-img"
+                        onerror="this.onerror=null; this.src='/static/images/catalogs/{{ ord.catalog_key }}.jpg';"
+                    >
+                    <span class="order-cat-badge">{{ catalogs[ord.catalog_key].icon }} {{ catalogs[ord.catalog_key].name }}</span>
+                </div>
+
+                <!-- Основная информация по заказу -->
+                <div class="order-content">
+                    <div class="order-header-row">
+                        <div>
+                            <span class="order-type-badge">{{ ord.details.badge_type or 'Заказ' }}</span>
+                            <h3 class="order-title">{{ ord.title }}</h3>
+                        </div>
+                        <div style="text-align: right;">
+                            <span class="order-status-badge order-status-{{ ord.status }}">
+                                {% if ord.status == 'confirmed' %}✅ Подтверждён
+                                {% elif ord.status == 'in_progress' %}⏳ В обработке
+                                {% elif ord.status == 'completed' %}🎉 Завершён
+                                {% elif ord.status == 'cancelled' %}❌ Отменён
+                                {% else %}{{ ord.status }}{% endif %}
+                            </span>
+                            <span style="display: block; font-size: 0.8rem; color: var(--text-faint); margin-top: 4px;">
+                                #{{ ord.id }} от {{ ord.created_at[:16] }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- СПЕЦИАЛЬНЫЕ ПЛАШКИ ПОД ТИП ТОВАРА / УСЛУГИ -->
+                    <div class="order-details-box">
+                        
+                        <!-- 1. БИЛЕТ В КИНО: Акцент на Ряд и Место -->
+                        {% if ord.catalog_key == 'movies' and ord.details.row is defined %}
+                        <div class="ticket-seat-display" style="margin-bottom: 8px;">
+                            <span class="seat-badge">🎬 {{ ord.details.hall }}</span>
+                            <span class="seat-badge seat-highlight">РЯД {{ ord.details.row }}</span>
+                            <span class="seat-badge seat-primary">МЕСТО {{ ord.details.seat }}</span>
+                            <span class="seat-badge">🕒 {{ ord.details.time }} ({{ ord.details.date }})</span>
+                        </div>
+                        <p style="font-size: 0.9rem; margin: 4px 0 0;">
+                            🎫 Электронный билет: <strong>{{ ord.details.ticket_code }}</strong> (покажите контролёру при входе)
+                        </p>
+
+                        <!-- 2. СПОРТ: БИЛЕТ НА ТРИБУНЫ ЛИБО УЧАСТИЕ -->
+                        {% elif ord.catalog_key == 'sports' and ord.details.row is defined %}
+                        <div class="ticket-seat-display" style="margin-bottom: 8px;">
+                            <span class="seat-badge">🏟️ {{ ord.details.sector }}</span>
+                            <span class="seat-badge seat-highlight">РЯД {{ ord.details.row }}</span>
+                            <span class="seat-badge seat-primary">МЕСТО {{ ord.details.seat }}</span>
+                        </div>
+                        <p style="font-size: 0.9rem; margin: 4px 0 0;">
+                            🎟️ Код билета на трибуну: <strong>{{ ord.details.ticket_code }}</strong> | Мероприятие: {{ ord.details.event or ord.item_title }}
+                        </p>
+                        {% elif ord.catalog_key == 'sports' and ord.order_type == 'sport_participant' %}
+                        <div style="font-size: 0.92rem; line-height: 1.5;">
+                            <p>🏅 Заявленная позиция: <strong>{{ ord.details.role }}</strong></p>
+                            <p>📋 Лига / первенство: <strong>{{ ord.details.category }}</strong> | Медицинский допуск: <strong>Одобрен</strong></p>
+                        </div>
+
+                        <!-- 3. ТЕСТ-ДРАЙВ АВТОМОБИЛЯ -->
+                        {% elif ord.catalog_key == 'cars' %}
+                        <div style="font-size: 0.92rem; line-height: 1.6;">
+                            <p>📍 Автоцентр: <strong>{{ ord.details.dealership }}</strong></p>
+                            <p>📅 Дата и время заезда: <strong>{{ ord.details.date }} в {{ ord.details.time }}</strong></p>
+                            <p>📞 Контактный телефон: <strong>{{ ord.details.phone }}</strong> (водительское удостоверение: {{ ord.details.license_num }})</p>
+                        </div>
+
+                        <!-- 4. КНИГИ: АРЕНДА ИЛИ ПОКУПКА -->
+                        {% elif ord.catalog_key == 'books' %}
+                            {% if ord.order_type == 'book_rent' %}
+                            <div style="font-size: 0.92rem; line-height: 1.5;">
+                                <p>📚 Формат: <strong>Библиотечный абонемент ИС-24</strong></p>
+                                <p>⏰ Срок сдачи книги: <strong style="color: var(--primary);">до {{ ord.details.due_date }}</strong> (выдана на {{ ord.details.days }} дней)</p>
+                                <p>🏛️ Пункт выдачи: {{ ord.details.library }}</p>
+                            </div>
+                            {% else %}
+                            <div style="font-size: 0.92rem; line-height: 1.5;">
+                                <p>📖 Экземпляр: <strong>{{ ord.details.format }}</strong></p>
+                                <p>📦 Пункт получения: <strong>{{ ord.details.address }}</strong></p>
+                            </div>
+                            {% endif %}
+
+                        <!-- 5. ТОВАРЫ И МЕБЕЛЬ -->
+                        {% elif ord.catalog_key == 'shop' %}
+                        <div style="font-size: 0.92rem; line-height: 1.5;">
+                            <p>📦 Количество: <strong>{{ ord.details.quantity }} шт.</strong> | Оплата: <strong>{{ ord.details.payment }}</strong></p>
+                            <p>🚚 Адрес доставки: <strong>{{ ord.details.address }}</strong></p>
+                            <p>🏷️ Трек-номер: <code style="font-weight: 700; color: var(--primary);">{{ ord.details.track_number }}</code> (Курьерская служба)</p>
+                        </div>
+
+                        <!-- 6. ТУРЫ И ОСТРОВА -->
+                        {% elif ord.catalog_key == 'travel' %}
+                        <div style="font-size: 0.92rem; line-height: 1.5;">
+                            <p>🏝️ Направление: <strong>{{ ord.details.destination }}</strong></p>
+                            <p>📅 Даты: <strong>{{ ord.details.dates }}</strong> | Состав: <strong>{{ ord.details.travelers }}</strong></p>
+                            <p>🏨 Размещение: <strong>{{ ord.details.hotel }}</strong> | Код PNR: <code style="color: var(--primary);">{{ ord.details.flight_pnr }}</code></p>
+                        </div>
+
+                        <!-- 7. ВИДЕОИГРЫ -->
+                        {% elif ord.catalog_key == 'games' %}
+                        <div style="font-size: 0.92rem; line-height: 1.5;">
+                            <p>🎮 Платформа: <strong>{{ ord.details.platform }}</strong> | Издание: <strong>{{ ord.details.edition }}</strong></p>
+                            <div style="margin-top: 8px; background: var(--bg-card); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px dashed var(--border); display: inline-block;">
+                                <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">Лицензионный ключ активации:</span>
+                                <code style="font-size: 1.15rem; font-weight: 800; color: var(--primary); letter-spacing: 1px;">{{ ord.details.license_key }}</code>
+                            </div>
+                        </div>
+
+                        <!-- 8. КУРСЫ ПРОГРАММИРОВАНИЯ -->
+                        {% elif ord.catalog_key == 'courses' %}
+                        <div style="font-size: 0.92rem; line-height: 1.5;">
+                            <p>💻 План обучения: <strong>{{ ord.details.tariff }}</strong></p>
+                            <p>👨‍🏫 Ведущий наставник: <strong>{{ ord.details.mentor }}</strong></p>
+                            <p>🎓 Студент: <strong>{{ ord.details.student_name }}</strong> (Группа ИС-24)</p>
+                        </div>
+
+                        <!-- 9. РЕСТОРАН -->
+                        {% elif ord.catalog_key == 'restaurant' %}
+                        <div style="font-size: 0.92rem; line-height: 1.5;">
+                            <p>🍲 Порции: <strong>{{ ord.details.portions }} порц.</strong> | Подача: <strong>{{ ord.details.order_mode }} {% if ord.details.table_number %}(Столик №{{ ord.details.table_number }}){% endif %}</strong></p>
+                            {% if ord.details.address %}<p>🚚 Адрес доставки: <strong>{{ ord.details.address }}</strong></p>{% endif %}
+                            <p>📝 Особые пожелания: <em>{{ ord.details.notes }}</em></p>
+                        </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <!-- Нижняя панель действий -->
+                    <div class="order-footer-row">
+                        <div style="font-size: 1.1rem; font-weight: 800; color: var(--primary);">
+                            {% if ord.total_price > 0 %}
+                                Итого: {{ "{:,.0f}".format(ord.total_price).replace(',', ' ') }} руб.
+                            {% else %}
+                                <span style="color: var(--success); font-size: 0.95rem;">Бесплатно / Включено</span>
+                            {% endif %}
+                        </div>
+
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <a href="{{ url_for('item_detail', catalog_key=ord.catalog_key, item_id=ord.item_id) }}" class="btn btn-secondary btn-sm">
+                                Перейти к позиции &rarr;
+                            </a>
+                            {% if ord.status != 'cancelled' %}
+                            <form action="{{ url_for('order_cancel', order_id=ord.id) }}" method="POST" onsubmit="return confirm('Отменить данный заказ / бронирование?');">
+                                <button type="submit" class="btn btn-danger btn-sm" title="Отменить">
+                                    Отменить
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span style="font-size: 3.5rem;">📦</span>
+        <h3 style="margin-top: 14px;">У вас пока нет оформленных заказов</h3>
+        <p style="max-width: 460px; margin: 10px auto 24px;">
+            {% if current_filter %}
+                В выбранной категории «{{ catalogs[current_filter].name }}» нет активных покупок или билетов.
+            {% else %}
+                Вы можете забронировать билет в кино с местом в ряду, записаться на тест-драйв, взять книгу в аренду или купить курс в любом из 10 каталогов!
+            {% endif %}
+        </p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Выбрать из 10 каталогов ✨</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

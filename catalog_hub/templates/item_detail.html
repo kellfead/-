@@ -1,0 +1,740 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} — {{ meta.name }}{% endblock %}
+
+{% block content %}
+<div class="detail-container">
+    <a href="{{ url_for('catalog_view', catalog_key=catalog_key) }}" class="btn btn-secondary btn-sm" style="margin-bottom: 24px;">
+        &larr; Назад к каталогу «{{ meta.name }}»
+    </a>
+
+    <div class="detail-layout">
+        <!-- Фото позиции -->
+        <div class="detail-photo-wrap">
+            <img 
+                src="{{ item.image_url }}" 
+                alt="{{ item.title }}" 
+                class="detail-photo"
+                onerror="this.onerror=null; this.src='{{ meta.cover_image }}';"
+            >
+        </div>
+
+        <!-- Основная информация -->
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div>
+                    <span class="item-badge">{{ item.extra_value }}</span>
+                    <h1 style="font-size: 2rem; margin-top: 8px; line-height: 1.25;">{{ item.title }}</h1>
+                </div>
+
+                {% if current_user %}
+                <form action="{{ url_for('favorite_toggle', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button type="submit" class="btn btn-secondary" style="font-size: 0.95rem;">
+                        {% if is_favorite %}❤️ В избранном{% else %}🤍 В избранное{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <div style="background: var(--bg-card-subtle); padding: 18px 20px; border-radius: var(--radius-md); margin-bottom: 20px; border: 1px solid var(--border);">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div>
+                        <span style="color: var(--text-muted); font-size: 0.82rem; font-weight: 600;">{{ meta.fields.subtitle }}</span>
+                        <p style="font-size: 1.05rem; font-weight: 700;">{{ item.subtitle }}</p>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-size: 0.82rem; font-weight: 600;">{{ meta.fields.num_value }}</span>
+                        <p style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">
+                            {{ "{:,.0f}".format(item.num_value).replace(',', ' ') if item.num_value > 1000 else item.num_value|int }}
+                        </p>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-size: 0.82rem; font-weight: 600;">{{ meta.fields.extra_value }}</span>
+                        <p style="font-size: 1.05rem; font-weight: 700;">{{ item.extra_value }}</p>
+                    </div>
+                    <div>
+                        <span style="color: var(--text-muted); font-size: 0.82rem; font-weight: 600;">Внесено в реестр</span>
+                        <p style="font-size: 0.92rem;">{{ item.created_at[:10] }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin-bottom: 8px; font-size: 1.15rem;">Полное описание и спецификация</h3>
+                <p style="color: var(--text-main); font-size: 1rem; line-height: 1.65;">{{ item.description }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- БЛОК СУЩЕСТВУЮЩИХ АКТИВНЫХ БРОНЕЙ / БИЛЕТОВ ПОЛЬЗОВАТЕЛЯ -->
+    {% if active_orders %}
+    <div class="active-orders-box">
+        <h3 style="font-size: 1.15rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <span>✨ Ваши активные бронирования и билеты:</span>
+        </h3>
+        {% for ord in active_orders %}
+        <div class="active-ticket-callout">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                <span class="ticket-badge-tag">
+                    {% if ord.catalog_key == 'movies' %}🎬 БИЛЕТ В КИНО ПОДТВЕРЖДЁН
+                    {% elif ord.catalog_key == 'cars' %}🏎️ ТЕСТ-ДРАЙВ ЗАБРОНИРОВАН
+                    {% elif ord.catalog_key == 'books' %}📚 КНИГА ОФОРМЛЕНА
+                    {% elif ord.catalog_key == 'courses' %}💻 ОБУЧЕНИЕ АКТИВИРОВАНО
+                    {% elif ord.catalog_key == 'shop' %}🛍️ ЗАКАЗ В ОБРАБОТКЕ
+                    {% elif ord.catalog_key == 'games' %}🎮 ЛИЦЕНЗИОННЫЙ КЛЮЧ
+                    {% elif ord.catalog_key == 'restaurant' %}🍲 ЗАКАЗ НА КУХНЕ
+                    {% elif ord.catalog_key == 'sports' %}🏆 СПОРТИВНАЯ БРОНЬ
+                    {% elif ord.catalog_key == 'travel' %}✈️ ПУТЕШЕСТВИЕ ОФОРМЛЕНО
+                    {% else %}✅ ЗАКАЗ ОФОРМЛЕН{% endif %}
+                </span>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Заказ #{{ ord.id }} от {{ ord.created_at[:16] }}</span>
+            </div>
+
+            <!-- Особый фокус на ряд и место для фильмов и спорта -->
+            {% if ord.catalog_key == 'movies' and ord.details.row is defined %}
+            <div class="ticket-seat-display">
+                <span class="seat-badge">🎬 {{ ord.details.hall }}</span>
+                <span class="seat-badge seat-highlight">РЯД {{ ord.details.row }}</span>
+                <span class="seat-badge seat-primary">МЕСТО {{ ord.details.seat }}</span>
+                <span class="seat-badge">🕒 {{ ord.details.time }} ({{ ord.details.date }})</span>
+            </div>
+            <p style="margin: 8px 0 0; font-size: 0.95rem;">🎫 Код электронного билета: <strong>{{ ord.details.ticket_code }}</strong> (покажите на входе в зал)</p>
+
+            {% elif ord.catalog_key == 'sports' and ord.details.row is defined %}
+            <div class="ticket-seat-display">
+                <span class="seat-badge">🏟️ {{ ord.details.sector }}</span>
+                <span class="seat-badge seat-highlight">РЯД {{ ord.details.row }}</span>
+                <span class="seat-badge seat-primary">МЕСТО {{ ord.details.seat }}</span>
+            </div>
+            <p style="margin: 8px 0 0; font-size: 0.95rem;">🎟️ Код билета на трибуну: <strong>{{ ord.details.ticket_code }}</strong></p>
+
+            {% elif ord.catalog_key == 'cars' %}
+            <div style="font-size: 0.95rem; line-height: 1.6;">
+                <p>📍 Автоцентр: <strong>{{ ord.details.dealership }}</strong></p>
+                <p>📅 Дата и время: <strong>{{ ord.details.date }} в {{ ord.details.time }}</strong> | Телефон: <strong>{{ ord.details.phone }}</strong></p>
+            </div>
+
+            {% elif ord.catalog_key == 'games' %}
+            <div style="background: var(--bg-card); padding: 12px; border-radius: var(--radius-sm); border: 1px dashed var(--border); margin-top: 8px;">
+                <span style="font-size: 0.85rem; color: var(--text-muted); display: block;">Цифровой лицензионный ключ:</span>
+                <code style="font-size: 1.2rem; font-weight: 800; color: var(--primary); letter-spacing: 1px;">{{ ord.details.license_key }}</code>
+                <span style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 4px;">Платформа: {{ ord.details.platform }}</span>
+            </div>
+
+            {% elif ord.catalog_key == 'books' and ord.order_type == 'book_rent' %}
+            <p style="font-size: 0.95rem;">📅 Срок возврата в библиотеку: <strong>{{ ord.details.due_date }}</strong> (осталось читать с удовольствием :3)</p>
+
+            {% elif ord.catalog_key == 'shop' %}
+            <p style="font-size: 0.95rem;">📦 Доставка по адресу: <strong>{{ ord.details.address }}</strong> | Трек: <code>{{ ord.details.track_number }}</code></p>
+
+            {% elif ord.catalog_key == 'restaurant' %}
+            <p style="font-size: 0.95rem;">🍽️ Режим: <strong>{{ ord.details.order_mode }}</strong> {% if ord.details.table_number %}(Столик №{{ ord.details.table_number }}){% endif %} | Пожелания: <em>{{ ord.details.notes }}</em></p>
+
+            {% elif ord.catalog_key == 'travel' %}
+            <p style="font-size: 0.95rem;">🏝️ Даты тура: <strong>{{ ord.details.dates }}</strong> | Отель: <strong>{{ ord.details.hotel }}</strong> | Код брони: <code>{{ ord.details.flight_pnr }}</code></p>
+
+            {% elif ord.catalog_key == 'courses' %}
+            <p style="font-size: 0.95rem;">🎓 Тариф: <strong>{{ ord.details.tariff }}</strong> | Наставник: <strong>{{ ord.details.mentor }}</strong></p>
+            {% endif %}
+
+            <div style="margin-top: 10px; display: flex; gap: 8px; justify-content: flex-end;">
+                <form action="{{ url_for('order_cancel', order_id=ord.id) }}" method="POST" onsubmit="return confirm('Отменить данное бронирование?');">
+                    <button type="submit" class="btn btn-outline btn-sm" style="font-size: 0.8rem; padding: 4px 10px;">
+                        Отменить бронь
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ИНТЕРАКТИВНЫЙ БЛОК ДЕЙСТВИЯ ПО ТИПУ КАТАЛОГА -->
+    <div class="item-action-card">
+        {% if not current_user %}
+        <div style="text-align: center; padding: 20px;">
+            <h3>Хотите оформить заказ или запись? ✨</h3>
+            <p style="color: var(--text-muted); margin: 8px 0 16px;">Войдите в систему или зарегистрируйтесь, чтобы получить доступ ко всем функциям сервиса.</p>
+            <div style="display: flex; gap: 12px; justify-content: center;">
+                <a href="{{ url_for('login') }}" class="btn btn-primary">Войти</a>
+                <a href="{{ url_for('register') }}" class="btn btn-secondary">Регистрация</a>
+            </div>
+        </div>
+        {% else %}
+
+            <!-- 1. КАТАЛОГ КНИГ -->
+            {% if catalog_key == 'books' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">📖 Аренда или покупка книги</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Выберите подходящий вам вариант — взять книгу в библиотеке ИС-24 или купить в личную коллекцию.</p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                        <label class="action-choice-card">
+                            <input type="radio" name="action_type" value="rent" checked onchange="toggleBookForms('rent')">
+                            <div>
+                                <strong>📚 Взять в аренду</strong>
+                                <span style="display: block; font-size: 0.82rem; color: var(--text-muted);">Бесплатно по студенческому билету ИС-24</span>
+                            </div>
+                        </label>
+                        <label class="action-choice-card">
+                            <input type="radio" name="action_type" value="buy" onchange="toggleBookForms('buy')">
+                            <div>
+                                <strong>💳 Купить книгу</strong>
+                                <span style="display: block; font-size: 0.82rem; color: var(--text-muted);">Новый печатный экземпляр: 650 руб.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="bookRentOptions" style="margin-bottom: 16px;">
+                        <label class="form-label">Срок библиотечной аренды:</label>
+                        <select name="days" class="form-control">
+                            <option value="14">На 14 дней (до двух недель)</option>
+                            <option value="30">На 30 дней (на месяц для сдачи зачёта)</option>
+                        </select>
+                    </div>
+
+                    <div id="bookBuyOptions" style="display: none; margin-bottom: 16px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label class="form-label">Формат издания:</label>
+                                <select name="format" class="form-control">
+                                    <option value="Твёрдый переплёт (Иллюстрированное)">Твёрдый переплёт (Подарочное)</option>
+                                    <option value="Мягкая обложка (Pocket book)">Мягкая обложка (Pocket book)</option>
+                                    <option value="Электронная книга (FB2 / EPUB / PDF)">Электронная книга (FB2/EPUB/PDF)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Адрес доставки:</label>
+                                <input type="text" name="address" class="form-control" placeholder="г. Москва, ул. Студенческая, 24" value="г. Москва, ул. Студенческая, 24">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        ✨ Подтвердить выбор книги
+                    </button>
+                </form>
+            </div>
+
+            <!-- 2. ИНТЕРНЕТ-МАГАЗИН: ПОКУПКА МЕБЕЛИ И ТОВАРОВ -->
+            {% elif catalog_key == 'shop' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">🛍️ Оформление заказа товара</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Быстрая покупка с трек-номером и бережной доставкой до дверей.</p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="buy">
+                    <div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                        <div>
+                            <label class="form-label">Количество:</label>
+                            <input type="number" name="quantity" class="form-control" value="1" min="1" max="10" required>
+                        </div>
+                        <div>
+                            <label class="form-label">Способ оплаты:</label>
+                            <select name="payment_method" class="form-control">
+                                <option value="Карта онлайн (СБП 0%)">Карта онлайн (СБП 0%)</option>
+                                <option value="Сплит / Оплата частями">Сплит / Оплата частями</option>
+                                <option value="При получении курьеру">При получении курьеру</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Адрес доставки:</label>
+                            <input type="text" name="address" class="form-control" value="г. Москва, ул. Студенческая, д. 24, кв. 10" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        💳 Купить «{{ item.title }}» за {{ "{:,.0f}".format(item.num_value).replace(',', ' ') }} руб.
+                    </button>
+                </form>
+            </div>
+
+            <!-- 3. ФИЛЬМЫ: ЗАПИСЬ НА СЕАНС С ВЫБОРОМ РЯДА И МЕСТА -->
+            {% elif catalog_key == 'movies' %}
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                    <h3 style="font-size: 1.3rem; margin: 0;">🎟️ Бронирование билета в кино</h3>
+                    <span style="font-size: 0.88rem; color: var(--primary); font-weight: 700;">Рейтинг IMDb: {{ item.extra_value }} ⭐</span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">
+                    Укажите желаемый зал, время, а также <strong>ряд и место</strong>. Информация о месте сохранится в билете и в вашем личном кабинете!
+                </p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="ticket">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
+                        <div>
+                            <label class="form-label">Кинозал:</label>
+                            <select name="hall" class="form-control">
+                                <option value="Зал 1 (IMAX Laser 4K)">Зал 1 (IMAX Laser 4K)</option>
+                                <option value="Зал 2 (Dolby Atmos Atmosfera)">Зал 2 (Dolby Atmos Atmosfera)</option>
+                                <option value="Зал 3 (VIP Lounge)">Зал 3 (VIP Lounge с диванами)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Время сеанса:</label>
+                            <select name="time_slot" class="form-control">
+                                <option value="16:00">16:00 — Дневной сеанс</option>
+                                <option value="19:30" selected>19:30 — Вечерний прайм-тайм</option>
+                                <option value="22:15">22:15 — Ночной показ</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Выбор ряда и места -->
+                    <div style="background: var(--bg-card-subtle); padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 18px;">
+                        <span style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 10px;">
+                            💺 Выберите ваше персональное место в зрительном зале:
+                        </span>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div>
+                                <label class="form-label">Номер Ряда (1 – 8):</label>
+                                <select name="row_num" id="movieRow" class="form-control" style="font-weight: 700;">
+                                    {% for r in range(1, 9) %}
+                                    <option value="{{ r }}" {% if r == 5 %}selected{% endif %}>Ряд {{ r }} {% if r in [4, 5, 6] %}(Центр, идеальный обзор){% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Номер Места (1 – 16):</label>
+                                <select name="seat_num" id="movieSeat" class="form-control" style="font-weight: 700;">
+                                    {% for s in range(1, 17) %}
+                                    <option value="{{ s }}" {% if s == 8 %}selected{% endif %}>Место {{ s }} {% if s in [7, 8, 9, 10] %}(Центральное){% endif %}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div style="margin-top: 10px; font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                            <span>💡 После нажатия кнопки ваше место закрепится за вами и сразу высветится на экране!</span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        🍿 Забронировать билет (550 руб.)
+                    </button>
+                </form>
+            </div>
+
+            <!-- 4. АВТОМОБИЛИ: ЗАПИСЬ НА ТЕСТ-ДРАЙВ -->
+            {% elif catalog_key == 'cars' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">🏎️ Запись на тест-драйв автомобиля</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Ощутите мощь и динамику {{ item.title }} на специально подготовленной трассе с инструктором.</p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="test_drive">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div>
+                            <label class="form-label">Желаемая дата:</label>
+                            <input type="text" name="drive_date" class="form-control" value="22.11.2026" required>
+                        </div>
+                        <div>
+                            <label class="form-label">Время слота:</label>
+                            <select name="drive_time" class="form-control">
+                                <option value="11:00">11:00 — Утренний заезд</option>
+                                <option value="14:00" selected>14:00 — Дневной заезд</option>
+                                <option value="16:30">16:30 — Вечерний заезд</option>
+                                <option value="19:00">19:00 — Закат на автодроме</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px;">
+                        <div>
+                            <label class="form-label">Дилерский центр:</label>
+                            <select name="dealership" class="form-control">
+                                <option value="Премиум Моторс Центр (СПб, Приморский пр.)">Премиум Моторс Центр (СПб)</option>
+                                <option value="Флагманский Автосалон (Москва, Ленинградское ш.)">Флагманский Автосалон (Москва)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Номер В/У и телефон:</label>
+                            <input type="text" name="phone" class="form-control" value="+7 (999) 555-24-24" placeholder="+7 (999) 000-00-00" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        ⚡ Записаться на бесплатный тест-драйв
+                    </button>
+                </form>
+            </div>
+
+            <!-- 5. КУРСЫ: ЗАПИСЬ НА ОБУЧЕНИЕ ПО ПРОГРАММИРОВАНИЮ -->
+            {% elif catalog_key == 'courses' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">💻 Запись и покупка курса по программированию</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Преподаватель: <strong>{{ item.subtitle }}</strong> | Объём: <strong>{{ item.num_value|int }} ак. часов</strong></p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="enroll">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                        <label class="action-choice-card">
+                            <input type="radio" name="tariff" value="Самостоятельный тариф" checked>
+                            <div>
+                                <strong>🚀 Самостоятельный</strong>
+                                <span style="display: block; font-size: 0.82rem; color: var(--text-muted);">Доступ ко всем лекциям и коду навсегда</span>
+                            </div>
+                        </label>
+                        <label class="action-choice-card">
+                            <input type="radio" name="tariff" value="С наставником и проверкой ДЗ">
+                            <div>
+                                <strong>👨‍🏫 С личным наставником</strong>
+                                <span style="display: block; font-size: 0.82rem; color: var(--text-muted);">Ревью кода, созвоны, сертификат ИС-24</span>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 16px;">
+                        <label class="form-label">Имя студента / слушателя:</label>
+                        <input type="text" name="student_name" class="form-control" value="{{ current_user.full_name }}" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        🎓 Начать обучение по курсу «{{ item.title }}»
+                    </button>
+                </form>
+            </div>
+
+            <!-- 6. ТУРЫ / ПУТЕШЕСТВИЯ: ПОКУПКА БИЛЕТОВ НА ОСТРОВА -->
+            {% elif catalog_key == 'travel' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">✈️ Покупка тура и билетов на острова</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Направление: <strong>{{ item.subtitle }}</strong> | Длительность: <strong>{{ item.extra_value }} дней</strong></p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="tour">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div>
+                            <label class="form-label">Даты вылета и возвращения:</label>
+                            <input type="text" name="dates" class="form-control" value="05.12.2026 — 12.12.2026" required>
+                        </div>
+                        <div>
+                            <label class="form-label">Количество туристов:</label>
+                            <select name="travelers" class="form-control">
+                                <option value="1 взрослый">1 взрослый (Single)</option>
+                                <option value="2 взрослых" selected>2 взрослых (Double / Пара)</option>
+                                <option value="Семья (2 взр. + 1 ребёнок)">Семья (2 взр. + 1 ребёнок)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label class="form-label">Категория отеля / виллы:</label>
+                        <select name="hotel" class="form-control">
+                            <option value="Вилла на воде 5* All Inclusive">Вилла на воде 5* All Inclusive (Премиум)</option>
+                            <option value="Пляжное бунгало с выходом к лагуне">Пляжное бунгало с выходом к лагуне</option>
+                            <option value="Традиционный SPA-резорт">Традиционный SPA-резорт с бассейном</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        🏝️ Купить тур за {{ "{:,.0f}".format(item.num_value).replace(',', ' ') }} руб.
+                    </button>
+                </form>
+            </div>
+
+            <!-- 7. ВИДЕОИГРЫ: ПОКУПКА ЛИЦЕНЗИОННОГО КЛЮЧА -->
+            {% elif catalog_key == 'games' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">🎮 Покупка видеоигры</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Моментальная генерация цифрового ключа активации с добавлением в вашу библиотеку игр.</p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="game">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px;">
+                        <div>
+                            <label class="form-label">Игровая платформа:</label>
+                            <select name="platform" class="form-control">
+                                <option value="PC (Steam)">PC (Steam)</option>
+                                <option value="PC (GOG DRM-Free)">PC (GOG DRM-Free)</option>
+                                <option value="PlayStation 5">PlayStation 5</option>
+                                <option value="Xbox Series X/S">Xbox Series X/S</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Издание:</label>
+                            <select name="edition" class="form-control">
+                                <option value="Ultimate / Game of the Year Edition">Ultimate / GOTY Edition</option>
+                                <option value="Standard Edition">Standard Edition</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        🕹️ Купить ключ (2 499 руб.)
+                    </button>
+                </form>
+            </div>
+
+            <!-- 8. РЕСТОРАН: ЗАКАЗ ЕДЫ -->
+            {% elif catalog_key == 'restaurant' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">🍲 Заказ блюда от шеф-повара</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Подача в зале к столику либо быстрая доставка в тёплой термосумке.</p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <input type="hidden" name="action_type" value="restaurant">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                        <div>
+                            <label class="form-label">Где подать:</label>
+                            <select name="order_mode" id="restMode" class="form-control" onchange="toggleRestMode(this.value)">
+                                <option value="table" selected>В зале ресторана (к столику)</option>
+                                <option value="delivery">Доставка на дом</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Количество порций:</label>
+                            <input type="number" name="portions" class="form-control" value="1" min="1" max="10" required>
+                        </div>
+                    </div>
+                    <div id="restTableWrap" class="form-group" style="margin-bottom: 14px;">
+                        <label class="form-label">Номер столика в зале:</label>
+                        <select name="table_number" class="form-control">
+                            {% for t in range(1, 13) %}
+                            <option value="{{ t }}" {% if t == 4 %}selected{% endif %}>Столик №{{ t }} {% if t in [3, 4] %}(У панорамного окна){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div id="restDeliveryWrap" class="form-group" style="display: none; margin-bottom: 14px;">
+                        <label class="form-label">Адрес доставки:</label>
+                        <input type="text" name="delivery_address" class="form-control" placeholder="г. Москва, ул. Студенческая, 24">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label class="form-label">Пожелания повару:</label>
+                        <input type="text" name="notes" class="form-control" value="Поострее, подать свежим и горячим 🍜" placeholder="Например: без лука, больше соуса...">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        🍽️ Отправить заказ на кухню ({{ item.num_value|int }} руб.)
+                    </button>
+                </form>
+            </div>
+
+            <!-- 9. СПОРТ: БИЛЕТ НА ТРИБУНЫ ЛИБО ЗАПИСЬ НА СОРЕВНОВАНИЕ -->
+            {% elif catalog_key == 'sports' %}
+            <div>
+                <h3 style="font-size: 1.3rem; margin-bottom: 6px;">🏆 Выберите формат участия или посещения</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 16px;">Вы можете купить билет болельщика на трибуну со своим рядом и местом, либо подать заявку на участие в турнире!</p>
+                <form action="{{ url_for('item_action', item_id=item.id) }}" method="POST">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                        <label class="action-choice-card">
+                            <input type="radio" name="sport_mode" value="ticket" checked onchange="toggleSportForms('ticket')">
+                            <div>
+                                <strong>🎟️ Место на трибунах</strong>
+                                <span style="display: block; font-size: 0.82rem; color: var(--text-muted);">Выбор сектора, ряда и места болельщика</span>
+                            </div>
+                        </label>
+                        <label class="action-choice-card">
+                            <input type="radio" name="sport_mode" value="participant" onchange="toggleSportForms('participant')">
+                            <div>
+                                <strong>🏅 Участие в соревновании</strong>
+                                <span style="display: block; font-size: 0.82rem; color: var(--text-muted);">Заявка спортсмена / игрока в команду</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div id="sportTicketBlock" style="margin-bottom: 16px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label class="form-label">Сектор стадиона:</label>
+                                <select name="sector" class="form-control">
+                                    <option value="Сектор A (Центральный VIP)" selected>Сектор A (Центральный VIP)</option>
+                                    <option value="Сектор B (Фанатская трибуна)">Сектор B (Фанатский)</option>
+                                    <option value="Сектор C (Восточный)">Сектор C (Восточный)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Ряд трибуны (1-15):</label>
+                                <select name="row_num" class="form-control">
+                                    {% for r in range(1, 16) %}
+                                    <option value="{{ r }}" {% if r == 7 %}selected{% endif %}>Ряд {{ r }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Место (1-30):</label>
+                                <select name="seat_num" class="form-control">
+                                    {% for s in range(1, 31) %}
+                                    <option value="{{ s }}" {% if s == 14 %}selected{% endif %}>Место {{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="sportPartBlock" style="display: none; margin-bottom: 16px;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                            <div>
+                                <label class="form-label">Роль в команде / дисциплина:</label>
+                                <input type="text" name="athlete_role" class="form-control" value="Основной состав / Нападающий" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Категория / лига:</label>
+                                <input type="text" name="athlete_category" class="form-control" value="Студенческий чемпионат ИС-24" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">
+                        ⚽ Подтвердить выбор билета или участия
+                    </button>
+                </form>
+            </div>
+
+            <!-- 10. УЧЁТ СТУДЕНТОВ: ЭЛЕКТРОННЫЙ ЖУРНАЛ И ОЦЕНКИ -->
+            {% elif catalog_key == 'students' %}
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h3 style="font-size: 1.3rem; margin: 0;">🎓 Электронный табель студента</h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">Учебная группа: <strong>{{ item.subtitle }}</strong> | Форма: <strong>{{ item.extra_value }}</strong></p>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <span class="count-pill" style="font-size: 0.9rem; padding: 6px 14px; background: var(--success-light); color: var(--success);">
+                            Средний балл: <strong>{{ student_stats.avg_grade or '—' }}</strong> ⭐
+                        </span>
+                        <span class="count-pill" style="font-size: 0.9rem; padding: 6px 14px; background: {% if student_stats.absences > 0 %}var(--danger-light); color: var(--danger);{% else %}var(--bg-card-subtle); color: var(--text-muted);{% endif %}">
+                            Пропусков («Н»): <strong>{{ student_stats.absences }}</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Журнал оценок студента -->
+                {% if journal_entries %}
+                <table class="admin-table" style="margin-bottom: 24px;">
+                    <thead>
+                        <tr>
+                            <th>Дисциплина</th>
+                            <th>Оценка / Прогул</th>
+                            <th>Преподаватель</th>
+                            <th>Комментарий</th>
+                            <th>Дата</th>
+                            {% if current_user and current_user.role == 'admin' %}<th>Действие</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for j in journal_entries %}
+                        <tr>
+                            <td><strong>{{ j.subject }}</strong></td>
+                            <td>
+                                {% if j.is_absence %}
+                                <span class="item-badge" style="background: var(--danger-light); color: var(--danger); font-weight: 800;">
+                                    Н (Прогул: {{ j.absence_reason or 'Без уважит. причины' }})
+                                </span>
+                                {% else %}
+                                <span class="item-badge" style="background: {% if j.grade == 5 %}var(--success-light); color: var(--success);{% elif j.grade == 4 %}var(--primary-light); color: var(--primary);{% else %}var(--warning-light); color: var(--warning);{% endif %} font-size: 1rem; font-weight: 800;">
+                                    {{ j.grade }}
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>{{ j.teacher_name }}</td>
+                            <td style="color: var(--text-muted);">{{ j.comment or '—' }}</td>
+                            <td style="font-size: 0.82rem; color: var(--text-faint);">{{ j.created_at[:16] }}</td>
+                            {% if current_user and current_user.role == 'admin' %}
+                            <td>
+                                <form action="{{ url_for('journal_entry_delete', entry_id=j.id) }}" method="POST" onsubmit="return confirm('Удалить эту запись из журнала?');">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Удалить">🗑️</button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p style="color: var(--text-muted); font-style: italic; margin-bottom: 20px;">В журнале успеваемости этого студента пока нет записей.</p>
+                {% endif %}
+
+                <!-- ПАНЕЛЬ АДМИНИСТРАТОРА ДЛЯ ВЫСТАВЛЕНИЯ ОЦЕНОК И ПРОГУЛОВ -->
+                {% if current_user and current_user.role == 'admin' %}
+                <div style="background: var(--bg-card-subtle); padding: 20px; border-radius: var(--radius-md); border: 1px dashed var(--primary);">
+                    <h4 style="font-size: 1.1rem; margin-bottom: 14px; color: var(--primary);">👨‍🏫 Панель преподавателя / администратора</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        
+                        <!-- Форма 1: Поставить оценку -->
+                        <form action="{{ url_for('student_add_grade', student_id=item.id) }}" method="POST">
+                            <span style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 8px;">➕ Выставить оценку:</span>
+                            <div class="form-group" style="margin-bottom: 8px;">
+                                <label class="form-label" style="font-size: 0.82rem;">Дисциплина:</label>
+                                <select name="subject" class="form-control" style="font-size: 0.88rem;">
+                                    <option value="Веб-разработка на Python и Flask">Веб-разработка на Python и Flask</option>
+                                    <option value="Реляционные базы данных и SQL">Реляционные базы данных и SQL</option>
+                                    <option value="Архитектура информационных систем">Архитектура информационных систем</option>
+                                    <option value="Информационная безопасность">Информационная безопасность</option>
+                                    <option value="UI/UX Дизайн веб-систем">UI/UX Дизайн веб-систем</option>
+                                </select>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; margin-bottom: 8px;">
+                                <div>
+                                    <label class="form-label" style="font-size: 0.82rem;">Балл:</label>
+                                    <select name="grade" class="form-control" style="font-weight: 800; font-size: 1rem; text-align: center;">
+                                        <option value="5" selected>5</option>
+                                        <option value="4">4</option>
+                                        <option value="3">3</option>
+                                        <option value="2">2</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" style="font-size: 0.82rem;">Комментарий:</label>
+                                    <input type="text" name="comment" class="form-control" placeholder="Отличная защита работы!">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">
+                                Поставить оценку 🌟
+                            </button>
+                        </form>
+
+                        <!-- Форма 2: Отметить прогул -->
+                        <form action="{{ url_for('student_add_absence', student_id=item.id) }}" method="POST">
+                            <span style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 8px; color: var(--danger);">⚠️ Зафиксировать прогул («Н-ка»):</span>
+                            <div class="form-group" style="margin-bottom: 8px;">
+                                <label class="form-label" style="font-size: 0.82rem;">Дисциплина:</label>
+                                <select name="subject" class="form-control" style="font-size: 0.88rem;">
+                                    <option value="Веб-разработка на Python и Flask">Веб-разработка на Python и Flask</option>
+                                    <option value="Реляционные базы данных и SQL">Реляционные базы данных и SQL</option>
+                                    <option value="Архитектура информационных систем">Архитектура информационных систем</option>
+                                    <option value="Информационная безопасность">Информационная безопасность</option>
+                                </select>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+                                <div>
+                                    <label class="form-label" style="font-size: 0.82rem;">Причина:</label>
+                                    <select name="reason" class="form-control" style="font-size: 0.85rem;">
+                                        <option value="Без уважительной причины">Без уважит. причины</option>
+                                        <option value="По болезни (справка)">По болезни (справка)</option>
+                                        <option value="Олимпиада / Соревнования">Олимпиада / Спорт</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label" style="font-size: 0.82rem;">Примечание:</label>
+                                    <input type="text" name="comment" class="form-control" placeholder="Не явился на 1 пару">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-danger btn-sm" style="width: 100%;">
+                                Зафиксировать «Н» ❌
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+        {% endif %}
+    </div>
+
+    <script>
+    function toggleBookForms(type) {
+        document.getElementById('bookRentOptions').style.display = type === 'rent' ? 'block' : 'none';
+        document.getElementById('bookBuyOptions').style.display = type === 'buy' ? 'block' : 'none';
+    }
+    function toggleRestMode(mode) {
+        document.getElementById('restTableWrap').style.display = mode === 'table' ? 'block' : 'none';
+        document.getElementById('restDeliveryWrap').style.display = mode === 'delivery' ? 'block' : 'none';
+    }
+    function toggleSportForms(mode) {
+        document.getElementById('sportTicketBlock').style.display = mode === 'ticket' ? 'block' : 'none';
+        document.getElementById('sportPartBlock').style.display = mode === 'participant' ? 'block' : 'none';
+    }
+    </script>
+
+    {% if current_user and current_user.role == 'admin' %}
+    <div style="display: flex; gap: 12px; padding-top: 24px; border-top: 1px solid var(--border);">
+        <a href="{{ url_for('item_edit', item_id=item.id) }}" class="btn btn-secondary">
+            ✏️ Редактировать карточку
+        </a>
+        <form action="{{ url_for('item_delete', item_id=item.id) }}" method="POST" onsubmit="return confirm('Удалить эту позицию навсегда?');">
+            <button type="submit" class="btn btn-danger">
+                🗑️ Удалить позицию
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

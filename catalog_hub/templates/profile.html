@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Профиль: {{ user.full_name }} — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div style="margin: 30px 0;">
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin-bottom: 36px;">
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <div style="width: 70px; height: 70px; border-radius: 50%; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 800;">
+                {{ user.full_name[0] }}
+            </div>
+            <div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <h1 style="font-size: 1.8rem;">{{ user.full_name }}</h1>
+                    <span class="item-badge" style="background: {% if user.role == 'admin' %}var(--danger-light); color: var(--danger);{% else %}var(--success-light); color: var(--success);{% endif %}">
+                        {{ 'Администратор' if user.role == 'admin' else 'Студент / Пользователь' }}
+                    </span>
+                </div>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 4px;">
+                    Логин: <strong>{{ user.username }}</strong> &bull; Email: <strong>{{ user.email }}</strong> &bull; Регистрация: {{ user.created_at[:10] }}
+                </p>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{{ url_for('my_orders') }}" class="btn btn-primary">📦 Мои заказы и бронирования</a>
+            <a href="{{ url_for('logout') }}" class="btn btn-secondary">Выйти из аккаунта</a>
+        </div>
+    </div>
+
+    <!-- Избранное пользователя -->
+    <div style="margin-bottom: 40px;">
+        <h2 style="font-size: 1.5rem; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+            ❤️ Моё избранное ({{ fav_items|length }})
+        </h2>
+
+        {% if fav_items %}
+        <div class="items-grid">
+            {% for item in fav_items %}
+            <div class="item-card">
+                <div>
+                    <div class="item-card-top">
+                        <span class="item-badge">{{ catalogs[item.catalog_key].name }}</span>
+                        <form action="{{ url_for('favorite_toggle', item_id=item.id) }}" method="POST">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button type="submit" class="btn-fav" title="Убрать из избранного">❤️</button>
+                        </form>
+                    </div>
+                    <h3 class="item-title">{{ item.title }}</h3>
+                    <p class="item-subtitle">{{ item.subtitle }} &bull; {{ item.extra_value }}</p>
+                </div>
+                <div class="item-card-actions">
+                    <a href="{{ url_for('item_detail', catalog_key=item.catalog_key, item_id=item.id) }}" class="btn btn-outline btn-sm" style="flex: 1;">
+                        Перейти к карточке
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding: 40px;">
+            <p>Вы пока не добавили ни одного объекта в избранное. Нажимайте на сердечко ❤️ в любом каталоге!</p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Перейти к каталогам</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Мои задачи на Канбан -->
+    <div>
+        <h2 style="font-size: 1.5rem; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+            📌 Мои задачи на Канбан-доске ({{ user_tasks|length }})
+        </h2>
+
+        {% if user_tasks %}
+        <div class="items-grid">
+            {% for t in user_tasks %}
+            <div class="item-card">
+                <div>
+                    <div class="item-card-top">
+                        <span class="task-priority priority-{{ t.priority }}">{{ t.priority }}</span>
+                        <span class="item-badge">{{ t.status }}</span>
+                    </div>
+                    <h3 class="item-title">{{ t.title }}</h3>
+                    <p class="item-subtitle">{{ t.description }}</p>
+                </div>
+                <div class="item-card-actions">
+                    <a href="{{ url_for('kanban_board') }}" class="btn btn-secondary btn-sm" style="flex: 1;">
+                        Открыть на доске
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: var(--text-muted);">У вас пока нет активных задач.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

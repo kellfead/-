@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}{{ meta.name }} — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<!-- Красивый широкий баннер каталога с фоновой обложкой -->
+<div class="catalog-banner" style="background-image: url('{{ meta.cover_image }}');">
+    <div class="catalog-banner-overlay">
+        <div class="catalog-banner-info">
+            <div class="catalog-banner-icon">{{ meta.icon }}</div>
+            <div>
+                <h1 class="catalog-banner-title">{{ meta.name }}</h1>
+                <p class="catalog-banner-desc">{{ meta.description }}</p>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            {% if catalog_key == 'students' %}
+                <a href="{{ url_for('students_journal') }}" class="btn btn-secondary" style="box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
+                    🎓 Электронный журнал группы ИС-24
+                </a>
+            {% endif %}
+            {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('item_add', catalog_key=catalog_key) }}" class="btn btn-primary" style="box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                    ➕ Добавить запись в каталог
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Панель фильтрации, поиска и сортировки -->
+<div class="controls-bar">
+    <!-- Поиск по каталогу -->
+    <form action="{{ url_for('catalog_view', catalog_key=catalog_key) }}" method="GET" style="display: flex; gap: 8px;">
+        <input 
+            type="text" 
+            name="query" 
+            class="text-input" 
+            placeholder="Поиск по названию или автору..." 
+            value="{{ search_query }}"
+        >
+        {% if current_filter %}
+            <input type="hidden" name="filter" value="{{ current_filter }}">
+        {% endif %}
+        <input type="hidden" name="sort" value="{{ sort_by }}">
+        <button type="submit" class="btn btn-primary btn-sm">Искать</button>
+        {% if search_query or current_filter %}
+            <a href="{{ url_for('catalog_view', catalog_key=catalog_key) }}" class="btn btn-secondary btn-sm">Сброс</a>
+        {% endif %}
+    </form>
+
+    <!-- Сортировка -->
+    <form action="{{ url_for('catalog_view', catalog_key=catalog_key) }}" method="GET" class="sort-search-wrap">
+        {% if search_query %}
+            <input type="hidden" name="query" value="{{ search_query }}">
+        {% endif %}
+        {% if current_filter %}
+            <input type="hidden" name="filter" value="{{ current_filter }}">
+        {% endif %}
+        <label style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted);">Сортировка:</label>
+        <select name="sort" class="select-input" onchange="this.form.submit()">
+            <option value="id_desc" {% if sort_by == 'id_desc' %}selected{% endif %}>Сначала новые</option>
+            <option value="title_asc" {% if sort_by == 'title_asc' %}selected{% endif %}>По названию (А-Я)</option>
+            <option value="title_desc" {% if sort_by == 'title_desc' %}selected{% endif %}>По названию (Я-А)</option>
+            <option value="num_asc" {% if sort_by == 'num_asc' %}selected{% endif %}>По возрастанию знач.</option>
+            <option value="num_desc" {% if sort_by == 'num_desc' %}selected{% endif %}>По убыванию знач.</option>
+        </select>
+    </form>
+</div>
+
+<!-- Фильтр-пилюли по категориям/жанрам -->
+{% if available_filters %}
+<div class="filter-pills" style="margin-bottom: 24px;">
+    <span style="font-size: 0.88rem; font-weight: 600; color: var(--text-muted);">Фильтр:</span>
+    <a href="{{ url_for('catalog_view', catalog_key=catalog_key, query=search_query, sort=sort_by) }}" 
+       class="filter-btn {% if not current_filter %}active{% endif %}">
+        Все ({{ items|length }})
+    </a>
+    {% for f in available_filters %}
+    <a href="{{ url_for('catalog_view', catalog_key=catalog_key, filter=f, query=search_query, sort=sort_by) }}" 
+       class="filter-btn {% if current_filter == f %}active{% endif %}">
+        {{ f }}
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Список карточек -->
+{% if items %}
+<div class="items-grid">
+    {% for item in items %}
+    <div class="item-card">
+        <div>
+            <!-- Фото позиции с плавающими элементами -->
+            <div class="item-card-image-wrap">
+                <img 
+                    src="{{ item.image_url }}" 
+                    alt="{{ item.title }}" 
+                    class="item-card-image" 
+                    loading="lazy"
+                    onerror="this.onerror=null; this.src='{{ meta.cover_image }}';"
+                >
+                <span class="item-card-floating-badge">{{ item.extra_value }}</span>
+                {% if current_user %}
+                <form action="{{ url_for('favorite_toggle', item_id=item.id) }}" method="POST" style="display: inline;">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button type="submit" class="item-card-floating-fav" title="Добавить в избранное">
+                        {% if item.id in user_fav_ids %}❤️{% else %}🤍{% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <span style="font-size: 1.3rem;">{{ item.icon }}</span>
+                <h3 class="item-title" style="margin: 0;">{{ item.title }}</h3>
+            </div>
+
+            <p class="item-subtitle">{{ meta.fields.subtitle }}: <strong>{{ item.subtitle }}</strong></p>
+            <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 12px; line-height: 1.4;">
+                {{ item.description[:95] }}{% if item.description|length > 95 %}...{% endif %}
+            </p>
+        </div>
+
+        <div>
+            <div class="item-metric">
+                <span style="font-size: 0.82rem; font-weight: 500; color: var(--text-muted); display: block;">{{ meta.fields.num_value }}:</span>
+                {{ "{:,.0f}".format(item.num_value).replace(',', ' ') if item.num_value > 1000 else item.num_value|int }}
+            </div>
+
+            <div class="item-card-actions">
+                <a href="{{ url_for('item_detail', catalog_key=catalog_key, item_id=item.id) }}" class="btn btn-primary btn-sm" style="flex: 1;">
+                    Подробнее
+                </a>
+
+                {% if current_user and current_user.role == 'admin' %}
+                <a href="{{ url_for('item_edit', item_id=item.id) }}" class="btn btn-secondary btn-sm" title="Редактировать">
+                    ✏️
+                </a>
+                <form action="{{ url_for('item_delete', item_id=item.id) }}" method="POST" onsubmit="return confirm('Удалить эту позицию из каталога?');" style="display: inline;">
+                    <button type="submit" class="btn btn-danger btn-sm" title="Удалить">
+                        🗑️
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <span style="font-size: 3rem;">🔍</span>
+    <h3 style="margin-top: 12px;">Ничего не найдено</h3>
+    <p>Попробуйте изменить параметры поиска или сбросить фильтры.</p>
+    <a href="{{ url_for('catalog_view', catalog_key=catalog_key) }}" class="btn btn-primary">Сбросить фильтры</a>
+</div>
+{% endif %}
+{% endblock %}

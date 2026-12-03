@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Поиск: {{ query }} — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div style="margin: 30px 0;">
+    <div style="margin-bottom: 30px;">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary btn-sm" style="margin-bottom: 16px;">&larr; На главную</a>
+        <h1>Результаты глобального поиска по запросу «{{ query }}»</h1>
+        <p style="color: var(--text-muted);">Найдено совпадений по всей базе 10 каталогов: <strong>{{ results|length }}</strong></p>
+    </div>
+
+    {% if results %}
+    <div class="items-grid">
+        {% for item in results %}
+        <div class="item-card">
+            <div>
+                <!-- Фото позиции -->
+                <div class="item-card-image-wrap">
+                    <img 
+                        src="{{ item.image_url }}" 
+                        alt="{{ item.title }}" 
+                        class="item-card-image" 
+                        loading="lazy"
+                        onerror="this.onerror=null; this.src='{{ catalogs[item.catalog_key].cover_image }}';"
+                    >
+                    <span class="item-card-floating-badge">{{ catalogs[item.catalog_key].name }}</span>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+                    <span style="font-size: 1.3rem;">{{ item.icon }}</span>
+                    <h3 class="item-title" style="margin: 0;">{{ item.title }}</h3>
+                </div>
+
+                <p class="item-subtitle">{{ catalogs[item.catalog_key].fields.subtitle }}: <strong>{{ item.subtitle }}</strong></p>
+                <p style="color: var(--text-muted); font-size: 0.86rem; margin-bottom: 12px; line-height: 1.4;">
+                    {{ item.description[:95] }}...
+                </p>
+            </div>
+            <div class="item-card-actions">
+                <a href="{{ url_for('item_detail', catalog_key=item.catalog_key, item_id=item.id) }}" class="btn btn-primary btn-sm" style="flex: 1;">
+                    Открыть карточку
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span style="font-size: 3rem;">🔍</span>
+        <h3 style="margin-top: 14px;">Ничего не найдено</h3>
+        <p>К сожалению, по запросу «{{ query }}» в 10 каталогах нет совпадений.</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Вернуться ко всем каталогам</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибка {{ code }} — MegaCatalog Hub{% endblock %}
+
+{% block content %}
+<div class="empty-state" style="max-width: 540px; margin: 60px auto;">
+    <div style="font-size: 5rem; font-weight: 800; color: var(--primary); line-height: 1; margin-bottom: 12px;">{{ code }}</div>
+    <h2 style="margin-bottom: 12px;">{{ title }}</h2>
+    <p style="color: var(--text-muted); margin-bottom: 28px;">{{ message }}</p>
+    <div style="display: flex; gap: 12px; justify-content: center;">
+        <a href="{{ url_for('index') }}" class="btn btn-primary">На главную страницу</a>
+        <a href="javascript:history.back()" class="btn btn-secondary">Вернуться назад</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}Список студентов — Учёт студентов{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Реестр студентов</h1>
+        <p class="subtitle">Поиск по Ф. И. О. / билету / email и многокритериальная фильтрация</p>
+    </div>
+    {% if perms.students_app.add_student %}
+        <a href="{% url 'student_create' %}" class="btn btn-accent">+ Добавить студента</a>
+    {% endif %}
+</div>
+
+<form method="get" class="filter-panel">
+    <input type="text" name="q" value="{{ filters.q }}" placeholder="Поиск (Ф. И. О., билет, email)..." />
+
+    <select name="group">
+        <option value="">Все группы</option>
+        {% for g in groups %}
+            <option value="{{ g.pk }}" {% if filters.group == g.pk|stringformat:"s" %}selected{% endif %}>
+                {{ g.name }} ({{ g.specialty.code }})
+            </option>
+        {% endfor %}
+    </select>
+
+    <select name="specialty">
+        <option value="">Все специальности</option>
+        {% for sp in specialties %}
+            <option value="{{ sp.pk }}" {% if filters.specialty == sp.pk|stringformat:"s" %}selected{% endif %}>
+                {{ sp.code }} — {{ sp.name|truncatechars:32 }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <select name="status">
+        <option value="">Любой статус</option>
+        {% for code, label in statuses %}
+            <option value="{{ code }}" {% if filters.status == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+
+    <select name="budget">
+        <option value="">Форма обучения</option>
+        <option value="1" {% if filters.budget == '1' %}selected{% endif %}>Бюджет</option>
+        <option value="0" {% if filters.budget == '0' %}selected{% endif %}>Договор</option>
+    </select>
+
+    <label class="checkbox-label">
+        <input type="checkbox" name="adults" value="1" {% if filters.adults == '1' %}checked{% endif %} />
+        Старше 18 лет
+    </label>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Применить</button>
+        <a href="{% url 'student_list' %}" class="btn btn-secondary">Сбросить</a>
+    </div>
+</form>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Найденные студенты</h2>
+        <span class="badge">{{ page_obj.paginator.count }}</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Студ. билет</th>
+                    <th>Ф. И. О.</th>
+                    <th>Возраст</th>
+                    <th>Группа</th>
+                    <th>Средний балл</th>
+                    <th>Основа</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td><code>{{ student.student_card }}</code></td>
+                    <td><a href="{% url 'student_detail' student.pk %}">{{ student.full_name }}</a></td>
+                    <td>{{ student.age }}</td>
+                    <td>{{ student.group.name }}</td>
+                    <td><strong>{{ student.average_grade }}</strong></td>
+                    <td>{% if student.is_budget %}Бюджет{% else %}Договор{% endif %}</td>
+                    <td><span class="status-pill status-{{ student.status }}">{{ student.get_status_display }}</span></td>
+                    <td class="actions-cell">
+                        <a href="{% url 'student_detail' student.pk %}" class="btn btn-sm btn-secondary">Карточка</a>
+                        {% if perms.students_app.change_student %}
+                            <a href="{% url 'student_edit' student.pk %}" class="btn btn-sm btn-primary">Изм.</a>
+                        {% endif %}
+                        {% if perms.students_app.delete_student %}
+                            <a href="{% url 'student_delete' student.pk %}" class="btn btn-sm btn-danger">Уд.</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="empty-cell">По заданным условиям студенты не найдены.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if is_paginated %}
+<div class="pagination">
+    {% if page_obj.has_previous %}
+        <a class="btn btn-sm btn-secondary" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&group={{ filters.group }}&specialty={{ filters.specialty }}&status={{ filters.status }}&budget={{ filters.budget }}&adults={{ filters.adults }}">← Назад</a>
+    {% endif %}
+    <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+        <a class="btn btn-sm btn-secondary" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&group={{ filters.group }}&specialty={{ filters.specialty }}&status={{ filters.status }}&budget={{ filters.budget }}&adults={{ filters.adults }}">Вперёд →</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

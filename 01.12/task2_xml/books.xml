@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<books>
+  <book id="1">
+    <title>Мастер и Маргарита</title>
+    <author>М. А. Булгаков</author>
+    <year>1967</year>
+    <price>850</price>
+  </book>
+  <book id="2">
+    <title>Чистый код</title>
+    <author>Роберт Мартин</author>
+    <year>2008</year>
+    <price>1650</price>
+  </book>
+  <book id="3">
+    <title>Преступление и наказание</title>
+    <author>Ф. М. Достоевский</author>
+    <year>1866</year>
+    <price>620</price>
+  </book>
+  <book id="4">
+    <title>Грокаем алгоритмы</title>
+    <author>Адитья Бхаргава</author>
+    <year>2017</year>
+    <price>1420</price>
+  </book>
+  <book id="5">
+    <title>1984</title>
+    <author>Джордж Оруэлл</author>
+    <year>1949</year>
+    <price>540</price>
+  </book>
+  <book id="6">
+    <title>Fluent Python</title>
+    <author>Лучано Рамальо</author>
+    <year>2022</year>
+    <price>2150</price>
+  </book>
+</books>

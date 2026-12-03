@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<products>
+  <product>
+    <id>101</id>
+    <name>Беспроводная мышь</name>
+    <price>1490</price>
+    <category>Периферия</category>
+  </product>
+  <product>
+    <id>102</id>
+    <name>Механическая клавиатура</name>
+    <price>4590</price>
+    <category>Периферия</category>
+  </product>
+  <product>
+    <id>103</id>
+    <name>Монитор 27 дюймов</name>
+    <price>18990</price>
+    <category>Мониторы</category>
+  </product>
+  <product>
+    <id>104</id>
+    <name>USB-C хаб</name>
+    <price>2290</price>
+    <category>Аксессуары</category>
+  </product>
+  <product>
+    <id>105</id>
+    <name>Веб-камера Full HD</name>
+    <price>3190</price>
+    <category>Устройства ввода</category>
+  </product>
+</products>

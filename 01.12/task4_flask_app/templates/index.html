@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Студенты — Flask Mini-API</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Панель управления студентами</h1>
+            <p class="subtitle">Фронтенд + Бэкенд на Flask (<code>students.json</code>)</p>
+        </header>
+
+        <section class="controls">
+            <button id="btn-all" class="btn btn-primary" type="button">Все студенты (/api/students)</button>
+            <button id="btn-adults" class="btn btn-secondary" type="button">Старше 18 лет (/api/students/adults)</button>
+
+            <form id="search-form" class="search-box">
+                <input
+                    id="student-id-input"
+                    type="number"
+                    min="1"
+                    placeholder="Введите ID студента..."
+                    aria-label="ID студента"
+                    required
+                />
+                <button class="btn btn-accent" type="submit">Найти по ID</button>
+            </form>
+        </section>
+
+        <div id="status-bar" class="status-bar hidden" role="status"></div>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2 id="result-title">Список студентов</h2>
+                <span id="result-count" class="badge">0</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Ф. И. О.</th>
+                            <th>Возраст</th>
+                            <th>Группа</th>
+                            <th>Средний балл</th>
+                        </tr>
+                    </thead>
+                    <tbody id="students-tbody">
+                        <tr>
+                            <td colspan="5" class="empty-cell">Загрузка данных...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel json-panel">
+            <div class="panel-header">
+                <h2>Сырой ответ JSON от API</h2>
+                <span id="http-status" class="badge badge-muted">HTTP —</span>
+            </div>
+            <pre id="raw-json"><code>[]</code></pre>
+        </section>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

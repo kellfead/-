@@ -1,0 +1,58 @@
+{% extends 'students_app/base.html' %}
+
+{% block title %}{{ student.full_name }} — Карточка студента{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ student.full_name }}</h1>
+        <p class="subtitle">Студенческий билет: <code>{{ student.student_card }}</code></p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'student_list' %}" class="btn btn-secondary">← К списку</a>
+        {% if perms.students_app.change_student %}
+            <a href="{% url 'student_edit' student.pk %}" class="btn btn-primary">Редактировать</a>
+        {% endif %}
+        {% if perms.students_app.delete_student %}
+            <a href="{% url 'student_delete' student.pk %}" class="btn btn-danger">Удалить</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="panel detail-card">
+    <dl class="detail-grid">
+        <div>
+            <dt>Учебная группа</dt>
+            <dd>{{ student.group.name }} ({{ student.group.course }} курс)</dd>
+        </div>
+        <div>
+            <dt>Специальность</dt>
+            <dd>{{ student.group.specialty.code }} — {{ student.group.specialty.name }}</dd>
+        </div>
+        <div>
+            <dt>Куратор группы</dt>
+            <dd>{{ student.group.curator }}</dd>
+        </div>
+        <div>
+            <dt>Возраст</dt>
+            <dd>{{ student.age }} лет</dd>
+        </div>
+        <div>
+            <dt>Электронная почта</dt>
+            <dd>{{ student.email }}</dd>
+        </div>
+        <div>
+            <dt>Средний балл</dt>
+            <dd><strong>{{ student.average_grade }}</strong></dd>
+        </div>
+        <div>
+            <dt>Форма обучения</dt>
+            <dd>{% if student.is_budget %}Бюджетная основа{% else %}Платная (договор){% endif %}</dd>
+        </div>
+        <div>
+            <dt>Статус</dt>
+            <dd><span class="status-pill status-{{ student.status }}">{{ student.get_status_display }}</span></dd>
+        </div>
+    </dl>
+</section>
+{% endblock %}
